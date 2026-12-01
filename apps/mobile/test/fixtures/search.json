@@ -1,0 +1,42 @@
+{
+ "data": [
+  {
+   "id": "707125c2-b532-48ba-9e0e-2befabce6dac",
+   "name": "Dr. Engine e0472",
+   "bio": null,
+   "yearsExperience": 8,
+   "languages": [
+    "en"
+   ],
+   "consultationFeePaise": 50000,
+   "onlineFeePaise": 30000,
+   "offersOnline": true,
+   "bookingMode": "INSTANT",
+   "rating": null,
+   "clinic": {
+    "id": "9a413429-6ee0-4071-abd2-c004bf220a49",
+    "name": "Engine Clinic fc385",
+    "locality": "Sector 18",
+    "city": "Noida",
+    "pincode": "201301",
+    "addressLine": "Fictional Road",
+    "latitude": null,
+    "longitude": null
+   },
+   "distanceKm": null,
+   "hasOpenSlotOnRequestedDate": null,
+   "verified": true,
+   "sponsored": false,
+   "specializations": []
+  }
+ ],
+ "meta": {
+  "requestId": "fixture",
+  "page": {
+   "page": 1,
+   "pageSize": 1,
+   "total": 2,
+   "totalPages": 2
+  }
+ }
+}

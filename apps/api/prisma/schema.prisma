@@ -1,0 +1,943 @@
+// DoctorConnect schema. Conventions: UUID ids, money in integer paise, UTC timestamptz.
+// Constraints Prisma cannot express (exclusion constraint, PostGIS, FTS, CHECKs) live in
+// prisma/migrations/*_advanced_constraints/migration.sql — see docs/DATABASE_SCHEMA.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────── Enums ─────────────
+enum Role {
+  PATIENT
+  DOCTOR
+  CLINIC_ADMIN
+  HOSPITAL_ADMIN
+  RECEPTIONIST
+  PLATFORM_ADMIN
+  SUPPORT_AGENT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum OtpPurpose {
+  LOGIN
+  REGISTER
+  PASSWORD_RESET
+}
+
+enum OtpChannel {
+  SMS
+  EMAIL
+}
+
+enum VerificationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum OrganizationType {
+  CLINIC
+  HOSPITAL
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  RECEPTIONIST
+  DOCTOR
+}
+
+enum ProposalStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum ConsultationMode {
+  IN_PERSON
+  ONLINE
+}
+
+enum BookingMode {
+  INSTANT
+  REQUEST
+}
+
+enum PaymentMode {
+  ONLINE
+  PAY_AT_CLINIC
+}
+
+enum ReservationStatus {
+  HELD
+  CONFIRMED
+  RELEASED
+  EXPIRED
+}
+
+enum AppointmentStatus {
+  PENDING_PAYMENT
+  PENDING_APPROVAL
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+  NO_SHOW
+}
+
+enum PaymentStatus {
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  DUPLICATE // a second payment for an appointment that was already paid; always refunded in full
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum SettlementStatus {
+  PENDING
+  SETTLED
+}
+
+enum ConsultationStatus {
+  SCHEDULED
+  WAITING
+  IN_PROGRESS
+  ENDED
+  FAILED
+}
+
+enum ConsentStatus {
+  GRANTED
+  REVOKED
+  EXPIRED
+}
+
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  HIDDEN
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  PUSH
+  WHATSAPP
+  IN_APP
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ComplaintCategory {
+  APPOINTMENT
+  PAYMENT
+  DOCTOR
+  TECHNICAL
+  ACCOUNT
+  OTHER
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  ISSUED
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+  DEAD
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum ScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  ERROR
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+// ───────────── Identity ─────────────
+model User {
+  id            String     @id @default(uuid()) @db.Uuid
+  phone         String?    @unique
+  email         String?    @unique
+  passwordHash  String?
+  fullName      String
+  role          Role       @default(PATIENT)
+  status        UserStatus @default(ACTIVE)
+  mfaEnabled    Boolean    @default(false)
+  locale        String     @default("en")
+  lastLoginAt   DateTime?  @db.Timestamptz
+  failedLogins  Int        @default(0)
+  lockedUntil   DateTime?  @db.Timestamptz
+  createdAt     DateTime   @default(now()) @db.Timestamptz
+  updatedAt     DateTime   @updatedAt @db.Timestamptz
+  deletedAt     DateTime?  @db.Timestamptz
+
+  patient       Patient?
+  doctor        Doctor?
+  sessions      Session[]
+  memberships   OrganizationMember[]
+  mfaSecret     MfaSecret?
+  mfaRecovery   MfaRecoveryCode[]
+  notifications Notification[]
+  notificationPreference NotificationPreference?
+  complaints    Complaint[]          @relation("ComplaintFiler")
+  complaintsAssigned Complaint[]     @relation("ComplaintAssignee")
+  auditLogs     AuditLog[]           @relation("AuditActor")
+  idempotency   IdempotencyKey[]
+
+  @@index([role])
+}
+
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  familyId    String    @db.Uuid // refresh-token rotation family; reuse revokes whole family
+  tokenHash   String    @unique
+  userAgent   String?
+  ip          String?
+  mfaVerified Boolean   @default(false)
+  expiresAt   DateTime  @db.Timestamptz
+  revokedAt   DateTime? @db.Timestamptz
+  rotatedAt   DateTime? @db.Timestamptz
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model OtpChallenge {
+  id        String     @id @default(uuid()) @db.Uuid
+  target    String // phone or email (normalized)
+  channel   OtpChannel
+  purpose   OtpPurpose
+  codeHash  String
+  attempts  Int        @default(0)
+  expiresAt DateTime   @db.Timestamptz
+  consumedAt DateTime? @db.Timestamptz
+  createdAt DateTime   @default(now()) @db.Timestamptz
+
+  @@index([target, purpose, createdAt])
+}
+
+model MfaSecret {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @unique @db.Uuid
+  secretEnc   String // encrypted TOTP secret
+  confirmedAt DateTime? @db.Timestamptz
+  lastUsedStep Int? // last accepted 30s TOTP step; codes at or before it are rejected (replay protection)
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MfaRecoveryCode {
+  id       String    @id @default(uuid()) @db.Uuid
+  userId   String    @db.Uuid
+  codeHash String    @unique
+  usedAt   DateTime? @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ───────────── Patients ─────────────
+model Patient {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @unique @db.Uuid
+  dob       DateTime? @db.Date
+  gender    String?
+  city      String?
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+
+  user         User               @relation(fields: [userId], references: [id])
+  dependents   PatientDependent[]
+  appointments Appointment[]
+  records      MedicalRecord[]
+  consents     PatientConsent[]
+  reviews      Review[]
+  prescriptions Prescription[]
+}
+
+model PatientDependent {
+  id           String    @id @default(uuid()) @db.Uuid
+  patientId    String    @db.Uuid
+  fullName     String
+  relationship String
+  dob          DateTime? @db.Date
+  gender       String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+  deletedAt    DateTime? @db.Timestamptz
+
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  appointments Appointment[]
+
+  @@index([patientId])
+}
+
+// ───────────── Providers ─────────────
+model Specialization {
+  id     String @id @default(uuid()) @db.Uuid
+  slug   String @unique
+  nameEn String
+  nameHi String?
+  active Boolean @default(true)
+
+  doctors DoctorSpecialization[]
+}
+
+model Doctor {
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @unique @db.Uuid
+  displayName        String
+  bio                String?
+  yearsExperience    Int                @default(0)
+  languages          String[]
+  consultationFeePaise Int              @default(0)
+  onlineFeePaise     Int?
+  offersOnline       Boolean            @default(false)
+  payAtClinicEnabled Boolean            @default(true) // in-person pay-at-clinic allowed; online consultations always prepay
+  bookingMode        BookingMode        @default(REQUEST)
+  verificationStatus VerificationStatus @default(DRAFT)
+  publiclyBookable   Boolean            @default(false) // only true when VERIFIED + admin-approved
+  createdAt          DateTime           @default(now()) @db.Timestamptz
+  updatedAt          DateTime           @updatedAt @db.Timestamptz
+  deletedAt          DateTime?          @db.Timestamptz
+
+  user            User                   @relation(fields: [userId], references: [id])
+  credentials     DoctorCredential[]
+  verifications   DoctorVerification[]
+  specializations DoctorSpecialization[]
+  clinics         DoctorClinic[]
+  availability    AvailabilityRule[]
+  exceptions      AvailabilityException[]
+  reservations    SlotReservation[]
+  appointments    Appointment[]
+  reviews         Review[]
+  prescriptions   Prescription[]
+
+  @@index([verificationStatus, publiclyBookable])
+}
+
+model DoctorSpecialization {
+  doctorId         String  @db.Uuid
+  specializationId String  @db.Uuid
+  isPrimary        Boolean @default(false)
+
+  doctor         Doctor         @relation(fields: [doctorId], references: [id])
+  specialization Specialization @relation(fields: [specializationId], references: [id])
+
+  @@id([doctorId, specializationId])
+}
+
+model DoctorCredential {
+  id            String    @id @default(uuid()) @db.Uuid
+  doctorId      String    @db.Uuid
+  type          String // e.g. MEDICAL_REGISTRATION, DEGREE
+  registrationNo String?
+  issuingBody   String? // e.g. State Medical Council
+  documentKey   String // private S3 object key (never a public URL)
+  scanStatus    ScanStatus @default(PENDING) // only CLEAN documents are ever shown to reviewers
+  scannedAt     DateTime?  @db.Timestamptz
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+
+  doctor Doctor @relation(fields: [doctorId], references: [id])
+
+  @@index([doctorId])
+}
+
+model DoctorVerification {
+  id         String             @id @default(uuid()) @db.Uuid
+  doctorId   String             @db.Uuid
+  status     VerificationStatus
+  reviewerId String?            @db.Uuid
+  notes      String?
+  createdAt  DateTime           @default(now()) @db.Timestamptz
+
+  doctor Doctor @relation(fields: [doctorId], references: [id])
+
+  @@index([doctorId, createdAt])
+}
+
+// ───────────── Organizations ─────────────
+model Organization {
+  id                 String             @id @default(uuid()) @db.Uuid
+  type               OrganizationType
+  name               String
+  verificationStatus VerificationStatus @default(DRAFT)
+  createdAt          DateTime           @default(now()) @db.Timestamptz
+  updatedAt          DateTime           @updatedAt @db.Timestamptz
+  deletedAt          DateTime?          @db.Timestamptz
+
+  members       OrganizationMember[]
+  clinics       Clinic[]
+  subscriptions Subscription[]
+  invites       OrganizationInvite[]
+  verifications OrganizationVerification[]
+}
+
+model OrganizationMember {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @db.Uuid
+  userId         String     @db.Uuid
+  role           MemberRole
+  createdAt      DateTime   @default(now()) @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Clinic {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String?   @db.Uuid // null = independent doctor practice
+  name           String
+  addressLine    String
+  locality       String
+  city           String
+  state          String
+  pincode        String
+  latitude       Float?
+  longitude      Float?
+  timezone       String    @default("Asia/Kolkata")
+  phone          String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+  deletedAt      DateTime? @db.Timestamptz
+
+  organization Organization? @relation(fields: [organizationId], references: [id])
+  doctors      DoctorClinic[]
+  appointments Appointment[]
+
+  @@index([city, locality])
+  @@index([pincode])
+  @@index([organizationId])
+}
+
+model DoctorClinic {
+  doctorId String @db.Uuid
+  clinicId String @db.Uuid
+  active   Boolean @default(true)
+
+  doctor Doctor @relation(fields: [doctorId], references: [id])
+  clinic Clinic @relation(fields: [clinicId], references: [id])
+
+  availability AvailabilityRule[]
+
+  @@id([doctorId, clinicId])
+}
+
+// ───────────── Scheduling ─────────────
+model AvailabilityRule {
+  id           String           @id @default(uuid()) @db.Uuid
+  doctorId     String           @db.Uuid
+  clinicId     String           @db.Uuid
+  weekday      Int // 0=Sunday .. 6=Saturday, evaluated in the clinic's timezone
+  startMinute  Int // minutes from local midnight
+  endMinute    Int
+  slotMinutes  Int              @default(15)
+  mode         ConsultationMode @default(IN_PERSON)
+  active       Boolean          @default(true)
+
+  doctor       Doctor       @relation(fields: [doctorId], references: [id])
+  doctorClinic DoctorClinic @relation(fields: [doctorId, clinicId], references: [doctorId, clinicId])
+
+  @@index([doctorId, weekday])
+}
+
+model AvailabilityException {
+  id        String   @id @default(uuid()) @db.Uuid
+  doctorId  String   @db.Uuid
+  startsAt  DateTime @db.Timestamptz
+  endsAt    DateTime @db.Timestamptz
+  reason    String?
+
+  doctor Doctor @relation(fields: [doctorId], references: [id])
+
+  @@index([doctorId, startsAt])
+}
+
+model SlotReservation {
+  id            String            @id @default(uuid()) @db.Uuid
+  doctorId      String            @db.Uuid
+  startsAt      DateTime          @db.Timestamptz
+  endsAt        DateTime          @db.Timestamptz
+  status        ReservationStatus @default(HELD)
+  holdExpiresAt DateTime?         @db.Timestamptz
+  createdAt     DateTime          @default(now()) @db.Timestamptz
+
+  doctor      Doctor       @relation(fields: [doctorId], references: [id])
+  appointment Appointment?
+
+  @@index([doctorId, startsAt])
+  @@index([status, holdExpiresAt])
+}
+
+model Appointment {
+  id                String            @id @default(uuid()) @db.Uuid
+  patientId         String            @db.Uuid
+  dependentId       String?           @db.Uuid
+  doctorId          String            @db.Uuid
+  clinicId          String            @db.Uuid
+  reservationId     String            @unique @db.Uuid
+  mode              ConsultationMode
+  paymentMode       PaymentMode
+  status            AppointmentStatus
+  startsAt          DateTime          @db.Timestamptz
+  endsAt            DateTime          @db.Timestamptz
+  feePaise          Int
+  reason            String? // patient-provided, minimal; treated as sensitive
+  cancelledReason   String?
+  cancelledBy       String? // PATIENT | DOCTOR | STAFF | SYSTEM
+  cancelledLate     Boolean           @default(false) // patient cancelled inside the free-cancellation window
+  rescheduleCount   Int               @default(0)
+  rescheduledFromId String?           @db.Uuid
+  createdAt         DateTime          @default(now()) @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @db.Timestamptz
+
+  patient      Patient           @relation(fields: [patientId], references: [id])
+  dependent    PatientDependent? @relation(fields: [dependentId], references: [id])
+  doctor       Doctor            @relation(fields: [doctorId], references: [id])
+  clinic       Clinic            @relation(fields: [clinicId], references: [id])
+  reservation  SlotReservation   @relation(fields: [reservationId], references: [id])
+  payments     Payment[]
+  consultation Consultation?
+  review       Review?
+  prescription Prescription?
+  complaints   Complaint[]
+  rescheduleProposals RescheduleProposal[]
+
+  @@index([patientId, startsAt])
+  @@index([doctorId, startsAt])
+  @@index([clinicId, startsAt])
+  @@index([status])
+}
+
+/// A doctor or front desk asks the patient to move a confirmed appointment. The patient's slot stays booked until they answer:
+/// accept moves it, decline cancels it with a full refund, no answer lets the proposal lapse and the original stands.
+model RescheduleProposal {
+  id               String         @id @default(uuid()) @db.Uuid
+  appointmentId    String         @db.Uuid
+  proposedByUserId String         @db.Uuid
+  clinicId         String         @db.Uuid
+  startsAt         DateTime       @db.Timestamptz
+  endsAt           DateTime       @db.Timestamptz
+  note             String?
+  status           ProposalStatus @default(PENDING)
+  expiresAt        DateTime       @db.Timestamptz
+  respondedAt      DateTime?      @db.Timestamptz
+  createdAt        DateTime       @default(now()) @db.Timestamptz
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+
+  @@index([appointmentId, status])
+  @@index([expiresAt])
+}
+
+// ───────────── Money ─────────────
+model Payment {
+  id               String        @id @default(uuid()) @db.Uuid
+  appointmentId    String        @db.Uuid
+  provider         String // RAZORPAY | MOCK
+  providerOrderId  String        @unique
+  providerPaymentId String?      @unique
+  amountPaise      Int
+  currency         String        @default("INR")
+  status           PaymentStatus @default(CREATED)
+  commissionPaise  Int           @default(0)
+  capturedAt       DateTime?     @db.Timestamptz
+  /// Set once the appointment engine has acted on this captured payment (confirmed, revived, or judged unpayable). Null = captured but not yet applied.
+  appliedAt        DateTime?     @db.Timestamptz
+  createdAt        DateTime      @default(now()) @db.Timestamptz
+  updatedAt        DateTime      @updatedAt @db.Timestamptz
+
+  appointment Appointment        @relation(fields: [appointmentId], references: [id])
+  refunds     Refund[]
+  settlement  ProviderSettlement?
+
+  @@index([appointmentId])
+}
+
+model PaymentWebhookEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  provider    String
+  eventId     String // provider event id, deduplicated
+  type        String
+  payload     Json // sanitized: ids, amounts and statuses only; never payer contact details
+  processedAt DateTime? @db.Timestamptz
+  attempts    Int       @default(0)
+  lastError   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+
+  @@unique([provider, eventId])
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  paymentId        String       @db.Uuid
+  providerRefundId String?      @unique
+  amountPaise      Int
+  reason           String?
+  /// Why this refund exists (CANCELLED, REJECTED, EXPIRED, NO_SHOW, DUPLICATE ...). Unique per payment: a trigger can never create two.
+  triggerKey       String
+  status           RefundStatus @default(PENDING)
+  attempts         Int          @default(0)
+  lastError        String?
+  nextAttemptAt    DateTime     @default(now()) @db.Timestamptz
+  lockedUntil      DateTime?    @db.Timestamptz
+  createdAt        DateTime     @default(now()) @db.Timestamptz
+  updatedAt        DateTime     @default(now()) @updatedAt @db.Timestamptz
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@unique([paymentId, triggerKey])
+  @@index([paymentId])
+  @@index([status, nextAttemptAt])
+}
+
+model ProviderSettlement {
+  id                String           @id @default(uuid()) @db.Uuid
+  paymentId         String           @unique @db.Uuid
+  doctorId          String           @db.Uuid
+  grossPaise        Int
+  commissionPaise   Int
+  netPaise          Int
+  status            SettlementStatus @default(PENDING)
+  settledAt         DateTime?        @db.Timestamptz
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+
+  @@index([doctorId, status])
+}
+
+model Subscription {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String?            @db.Uuid
+  doctorId       String?            @db.Uuid
+  plan           String
+  status         SubscriptionStatus @default(TRIAL)
+  currentPeriodEnd DateTime?        @db.Timestamptz
+  createdAt      DateTime           @default(now()) @db.Timestamptz
+
+  organization Organization? @relation(fields: [organizationId], references: [id])
+  invoices     Invoice[]
+}
+
+model Invoice {
+  id             String   @id @default(uuid()) @db.Uuid
+  subscriptionId String   @db.Uuid
+  amountPaise    Int
+  gstPaise       Int      @default(0)
+  paidAt         DateTime? @db.Timestamptz
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+}
+
+// ───────────── Clinical ─────────────
+model Consultation {
+  id            String             @id @default(uuid()) @db.Uuid
+  appointmentId String             @unique @db.Uuid
+  status        ConsultationStatus @default(SCHEDULED)
+  providerRoomId String?
+  patientJoinedAt DateTime?        @db.Timestamptz
+  doctorJoinedAt  DateTime?        @db.Timestamptz
+  endedAt       DateTime?          @db.Timestamptz
+  createdAt     DateTime           @default(now()) @db.Timestamptz
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+}
+
+model MedicalRecord {
+  id        String   @id @default(uuid()) @db.Uuid
+  patientId String   @db.Uuid
+  title     String
+  fileKey   String // private object storage key
+  uploadedByUserId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+}
+
+model PatientConsent {
+  id         String        @id @default(uuid()) @db.Uuid
+  patientId  String        @db.Uuid
+  doctorId   String?       @db.Uuid
+  scope      String // e.g. VIEW_RECORDS
+  status     ConsentStatus @default(GRANTED)
+  grantedAt  DateTime      @default(now()) @db.Timestamptz
+  expiresAt  DateTime?     @db.Timestamptz
+  revokedAt  DateTime?     @db.Timestamptz
+
+  patient   Patient            @relation(fields: [patientId], references: [id])
+  accessLog ConsentAccessLog[]
+
+  @@index([patientId, status])
+}
+
+model ConsentAccessLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  consentId  String?  @db.Uuid
+  patientId  String   @db.Uuid
+  actorUserId String  @db.Uuid
+  resource   String
+  resourceId String?
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  consent PatientConsent? @relation(fields: [consentId], references: [id])
+
+  @@index([patientId, createdAt])
+}
+
+model Review {
+  id            String       @id @default(uuid()) @db.Uuid
+  appointmentId String       @unique @db.Uuid
+  patientId     String       @db.Uuid
+  doctorId      String       @db.Uuid
+  rating        Int
+  comment       String?
+  status        ReviewStatus @default(PENDING)
+  hiddenReason  String? // set when a moderator hides it
+  moderatedAt   DateTime?    @db.Timestamptz
+  moderatedById String?      @db.Uuid
+  reportedAt    DateTime?    @db.Timestamptz // the reviewed doctor asked for a moderator to look at it
+  reportReason  String?
+  editedAt      DateTime?    @db.Timestamptz
+  createdAt     DateTime     @default(now()) @db.Timestamptz
+  deletedAt     DateTime?    @db.Timestamptz
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  patient     Patient     @relation(fields: [patientId], references: [id])
+  doctor      Doctor      @relation(fields: [doctorId], references: [id])
+
+  @@index([doctorId, status])
+  @@index([status, reportedAt])
+}
+
+/// Sensitive clinical text is stored encrypted (see platform/field-crypto). Only the treating doctor (always) and the patient (once ISSUED) can read it.
+model Prescription {
+  id            String             @id @default(uuid()) @db.Uuid
+  appointmentId String             @unique @db.Uuid
+  doctorId      String             @db.Uuid
+  patientId     String             @db.Uuid
+  status        PrescriptionStatus @default(DRAFT)
+  content       String // encrypted JSON: diagnosis, advice, medicines, follow-up date. Shown to the patient once issued.
+  privateNotes  String? // encrypted; the doctor's own clinical notes, never shown to the patient
+  version       Int                @default(1)
+  issuedAt      DateTime?          @db.Timestamptz
+  amendedAt     DateTime?          @db.Timestamptz
+  createdAt     DateTime           @default(now()) @db.Timestamptz
+  updatedAt     DateTime           @updatedAt @db.Timestamptz
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  doctor      Doctor      @relation(fields: [doctorId], references: [id])
+  patient     Patient     @relation(fields: [patientId], references: [id])
+
+  @@index([patientId, issuedAt])
+  @@index([doctorId])
+}
+
+/// A support request. The first message is the description; staff-only notes are messages with internal = true.
+model Complaint {
+  id            String            @id @default(uuid()) @db.Uuid
+  ticketNo      Int               @unique @default(autoincrement())
+  userId        String            @db.Uuid
+  appointmentId String?           @db.Uuid
+  category      ComplaintCategory
+  subject       String
+  status        ComplaintStatus   @default(OPEN)
+  assignedToId  String?           @db.Uuid
+  resolvedAt    DateTime?         @db.Timestamptz
+  createdAt     DateTime          @default(now()) @db.Timestamptz
+  updatedAt     DateTime          @updatedAt @db.Timestamptz
+
+  user        User               @relation("ComplaintFiler", fields: [userId], references: [id])
+  assignedTo  User?              @relation("ComplaintAssignee", fields: [assignedToId], references: [id])
+  appointment Appointment?       @relation(fields: [appointmentId], references: [id])
+  messages    ComplaintMessage[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model ComplaintMessage {
+  id          String   @id @default(uuid()) @db.Uuid
+  complaintId String   @db.Uuid
+  authorId    String   @db.Uuid
+  authorRole  Role
+  body        String // encrypted
+  internal    Boolean  @default(false) // staff-only note: never shown to the person who filed it
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId, createdAt])
+}
+
+/// What the person wants sent to email and SMS. The in-app inbox always receives everything.
+model NotificationPreference {
+  userId           String   @id @db.Uuid
+  emailEnabled     Boolean  @default(true)
+  smsEnabled       Boolean  @default(true)
+  remindersEnabled Boolean  @default(true)
+  updatedAt        DateTime @updatedAt @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ───────────── Platform ─────────────
+model Notification {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @db.Uuid
+  channel   NotificationChannel
+  template  String
+  payload   Json // never contains clinical information
+  status    NotificationStatus  @default(QUEUED)
+  /// Unique per (event, recipient, channel): redelivery of an event can never notify twice.
+  dedupeKey String              @unique
+  attempts  Int                 @default(0)
+  nextAttemptAt DateTime        @default(now()) @db.Timestamptz
+  lastError String?
+  createdAt DateTime            @default(now()) @db.Timestamptz
+  sentAt    DateTime?           @db.Timestamptz
+  readAt    DateTime?           @db.Timestamptz // in-app inbox only
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, channel, createdAt])
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entity     String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  requestId  String?
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+}
+
+model OutboxEvent {
+  id          String       @id @default(uuid()) @db.Uuid
+  type        String
+  aggregateId String
+  payload     Json
+  status      OutboxStatus @default(PENDING)
+  attempts    Int          @default(0)
+  nextAttemptAt DateTime   @default(now()) @db.Timestamptz
+  lastError   String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz
+  publishedAt DateTime?    @db.Timestamptz
+
+  @@index([status, nextAttemptAt])
+}
+
+model IdempotencyKey {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  key         String
+  requestHash String
+  response    Json?
+  statusCode  Int?
+  createdAt   DateTime @default(now()) @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, key])
+}
+
+model OrganizationInvite {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  clinicId       String?   @db.Uuid // optional: restrict a doctor invite to one branch
+  email          String
+  role           MemberRole
+  tokenHash      String    @unique
+  invitedById    String    @db.Uuid
+  expiresAt      DateTime  @db.Timestamptz
+  acceptedAt     DateTime? @db.Timestamptz
+  revokedAt      DateTime? @db.Timestamptz
+  createdAt      DateTime  @default(now()) @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@index([email])
+}
+
+model OrganizationVerification {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @db.Uuid
+  status         VerificationStatus
+  reviewerId     String?            @db.Uuid
+  notes          String?
+  createdAt      DateTime           @default(now()) @db.Timestamptz
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, createdAt])
+}

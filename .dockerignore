@@ -1,0 +1,12 @@
+# Never let local secrets, dependencies or build output into an image.
+.env
+.env.*
+!.env.example
+**/node_modules
+**/.next
+**/dist
+**/.pgdata
+.git
+.github
+coverage
+*.log

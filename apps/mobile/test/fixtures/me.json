@@ -1,0 +1,10 @@
+{
+ "data": {
+  "id": "61d273ae-4648-42ed-9298-1625ab86bbdb",
+  "fullName": "Test PATIENT",
+  "role": "PATIENT",
+  "email": "u-32c39e2e@example.test",
+  "phone": null,
+  "locale": "en"
+ }
+}

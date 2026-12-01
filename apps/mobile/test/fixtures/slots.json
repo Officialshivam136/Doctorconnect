@@ -1,0 +1,32 @@
+{
+ "data": [
+  {
+   "startsAt": "2026-11-26T03:45:00.000Z",
+   "endsAt": "2026-11-26T04:00:00.000Z",
+   "clinicId": "9a413429-6ee0-4071-abd2-c004bf220a49",
+   "mode": "IN_PERSON",
+   "localDate": "2026-11-26"
+  },
+  {
+   "startsAt": "2026-11-26T04:00:00.000Z",
+   "endsAt": "2026-11-26T04:15:00.000Z",
+   "clinicId": "9a413429-6ee0-4071-abd2-c004bf220a49",
+   "mode": "IN_PERSON",
+   "localDate": "2026-11-26"
+  },
+  {
+   "startsAt": "2026-11-26T04:15:00.000Z",
+   "endsAt": "2026-11-26T04:30:00.000Z",
+   "clinicId": "9a413429-6ee0-4071-abd2-c004bf220a49",
+   "mode": "IN_PERSON",
+   "localDate": "2026-11-26"
+  },
+  {
+   "startsAt": "2026-11-26T04:30:00.000Z",
+   "endsAt": "2026-11-26T04:45:00.000Z",
+   "clinicId": "9a413429-6ee0-4071-abd2-c004bf220a49",
+   "mode": "IN_PERSON",
+   "localDate": "2026-11-26"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* Design tokens: single source of truth for the DoctorConnect look. */
+:root {
+  --dc-primary: #087e83;
+  --dc-primary-hover: #066a6e;
+  --dc-secondary: #142b45;
+  --dc-bg: #f7fafa;
+  --dc-surface: #ffffff;
+  --dc-success: #16865c;
+  --dc-danger: #b42318;
+  --dc-text: #142b45;
+  --dc-muted: #52667a;
+  --dc-border: #d9e3e6;
+}
+
+@theme inline {
+  --color-primary: var(--dc-primary);
+  --color-primary-hover: var(--dc-primary-hover);
+  --color-secondary: var(--dc-secondary);
+  --color-bg: var(--dc-bg);
+  --color-surface: var(--dc-surface);
+  --color-success: var(--dc-success);
+  --color-danger: var(--dc-danger);
+  --color-ink: var(--dc-text);
+  --color-muted: var(--dc-muted);
+  --color-line: var(--dc-border);
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif;
+}
+
+body {
+  background: var(--dc-bg);
+  color: var(--dc-text);
+  font-family: var(--font-sans);
+}
+:focus-visible {
+  outline: 2px solid var(--dc-primary);
+  outline-offset: 2px;
+}
+
+/* A visit summary is meant to be printed or saved as a PDF: drop the site chrome and keep only the document. */
+@media print {
+  header, footer, .no-print { display: none !important; }
+  body { background: #fff; }
+  main { max-width: none !important; padding: 0 !important; }
+  .print-sheet { border: none !important; padding: 0 !important; }
+}

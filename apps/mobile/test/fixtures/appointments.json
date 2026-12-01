@@ -1,0 +1,48 @@
+{
+ "data": [
+  {
+   "id": "d25d4d73-d8f9-4936-8d0e-2846d06791ea",
+   "status": "CONFIRMED",
+   "mode": "IN_PERSON",
+   "paymentMode": "ONLINE",
+   "startsAt": "2026-11-27T03:30:00.000Z",
+   "endsAt": "2026-11-27T03:45:00.000Z",
+   "feePaise": 50000,
+   "doctor": {
+    "id": "ce30c51f-e563-43ee-ac46-c7e7993cfa7a",
+    "name": "Dr. Engine 397d6"
+   },
+   "clinic": {
+    "id": "a6f9fc6f-22a1-4c76-bc13-df2f5f5f977e",
+    "name": "Engine Clinic 167cd",
+    "addressLine": "Fictional Road",
+    "locality": "Sector 18",
+    "city": "Noida",
+    "timezone": "Asia/Kolkata"
+   },
+   "bookedFor": null,
+   "rescheduleCount": 0,
+   "viewerRole": "PATIENT",
+   "freeCancellationUntil": "2026-11-27T01:30:00.000Z",
+   "actions": {
+    "cancel": true,
+    "reschedule": true,
+    "approve": false,
+    "reject": false,
+    "checkIn": false,
+    "start": false,
+    "complete": false,
+    "noShow": false
+   }
+  }
+ ],
+ "meta": {
+  "requestId": "fixture",
+  "page": {
+   "page": 1,
+   "pageSize": 2,
+   "total": 2,
+   "totalPages": 1
+  }
+ }
+}

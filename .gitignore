@@ -1,0 +1,13 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+.next
+coverage
+*.log
+.pgdata
+.next-e2e
+test-results
+playwright-report
+*.orig
