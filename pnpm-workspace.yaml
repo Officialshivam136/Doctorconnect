@@ -14,3 +14,5 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: true
   prisma: true
+overrides:
+  cross-spawn: ">=7.1.2"   # GHSA-ghv9-86vm-4v8m (command injection when spawning batch files on Windows); the vulnerable 7.0.x is pulled in by argon2 and @vercel/functions

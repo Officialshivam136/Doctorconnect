@@ -2,7 +2,7 @@ import type { PrismaClient, VerificationStatus } from "@prisma/client";
 import { AppError, badRequest, conflict, notFound } from "../../platform/errors.js";
 import type { Db } from "../../platform/db.js";
 import { assertSubmittable, targetFor, type ReviewAction } from "../../platform/verification-state.js";
-import { MAX_DOC_BYTES, credentialKey, type StorageProvider } from "../../adapters/storage.js";
+import { MAX_DOC_BYTES, credentialKey, isCredentialKeyOf, type StorageProvider } from "../../adapters/storage.js";
 import { sniffDocumentType, type MalwareScanner } from "../../adapters/scanner.js";
 import type { AuditService } from "../audit/audit.service.js";
 import type { ClinicsService } from "../clinics/clinics.service.js";
@@ -117,7 +117,7 @@ export class DoctorsService {
   async addCredential(userId: string, input: { type: string; registrationNo?: string; issuingBody?: string; documentKey: string }) {
     const d = await this.requireOwn(userId);
     // A key must live under this doctor's own prefix: you cannot attach someone else's document.
-    if (!input.documentKey.startsWith(`credentials/${d.id}/`)) throw badRequest("Invalid document key");
+    if (!isCredentialKeyOf(d.id, input.documentKey)) throw badRequest("Invalid document key");
     const bytes = await this.readUpload(input.documentKey);
     const c = await this.prisma.doctorCredential.create({ data: { ...input, doctorId: d.id } });
     await this.audit.record({ actorId: userId, action: "doctor.credential_added", entity: "DoctorCredential", entityId: c.id });

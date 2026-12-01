@@ -88,7 +88,7 @@ export type Deps = {
 export function createApp({ prisma, cfg, logger, otpSender, inviteSender, storage, scanner, gateway, notifier, video = new MockVideo(), rateLimitStore, onError, clock }: Deps): Express {
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", 1);
+  app.set("trust proxy", cfg.TRUST_PROXY_HOPS); // how many reverse proxies sit in front of this server: rate limits key on the client address behind them
 
   app.use(requestId());
   app.use(pinoHttp({ logger, genReqId: (req) => (req as any).id, autoLogging: cfg.NODE_ENV !== "test" }));
@@ -98,6 +98,8 @@ export function createApp({ prisma, cfg, logger, otpSender, inviteSender, storag
   const json = express.json({ limit: "100kb" });
   app.use((req, res, next) => (req.path.startsWith("/api/v1/webhooks/") ? next() : json(req, res, next)));
   app.use(cookieParser());
+  // Anything a signed-in person receives is personal: no browser, proxy or CDN may keep a copy.
+  app.use("/api/v1", (req, res, next) => { if (req.header("authorization") || req.cookies?.dc_access) res.setHeader("Cache-Control", "no-store"); next(); });
 
   app.get("/healthz", (_req, res) => res.json({ status: "ok" }));
   app.get("/readyz", async (req, res) => {
@@ -119,6 +121,16 @@ export function createApp({ prisma, cfg, logger, otpSender, inviteSender, storag
         windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false,
         handler: (req, res) =>
           res.status(429).json({ error: { code: "RATE_LIMITED", message: "Too many requests, please try again later" }, meta: { requestId: reqId(req) } }),
+      })
+    : (_req, _res, next) => next();
+
+  // Endpoints that send a text or email to an address the caller picks. Stricter than the sign-in limit: they cost money and can be aimed at a stranger.
+  const sendLimiter: express.RequestHandler = cfg.RATE_LIMIT_ENABLED
+    ? rateLimit({
+        ...(rateLimitStore && { store: rateLimitStore("send:") }),
+        windowMs: 10 * 60_000, limit: cfg.SEND_LIMIT_PER_10_MIN, standardHeaders: "draft-7", legacyHeaders: false,
+        handler: (req, res) =>
+          res.status(429).json({ error: { code: "RATE_LIMITED", message: "Too many codes requested. Please wait a few minutes and try again." }, meta: { requestId: reqId(req) } }),
       })
     : (_req, _res, next) => next();
 
@@ -156,7 +168,7 @@ export function createApp({ prisma, cfg, logger, otpSender, inviteSender, storag
   const doctorsController = new DoctorsController(doctors);
 
   const v1 = express.Router();
-  v1.use("/auth", authRoutes(new AuthController(auth, cfg), authn, authLimiter));
+  v1.use("/auth", authRoutes(new AuthController(auth, cfg), authn, authLimiter, sendLimiter));
   v1.use("/users", usersRoutes(new UsersService(new UsersRepository(prisma), audit), authn));
   v1.use("/specializations", specializationsRoutes(doctorsController));
   // Public discovery first: /doctors and /doctors/:uuid are open; /doctors/me falls through to the authenticated router.
@@ -185,7 +197,7 @@ export function createApp({ prisma, cfg, logger, otpSender, inviteSender, storag
   v1.use("/admin", adminReviewRoutes(reviews, authn));
   v1.use("/admin", supportStaffRoutes(support, authn));
   // What a client needs to know about this deployment. The demo accounts are listed only in a public demo.
-  v1.get("/meta", (_req, res) => res.json({ data: cfg.DEMO_MODE ? { demo: true, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS.map(({ role, email, label }) => ({ role, email, label })) } : { demo: false }, meta: {} }));
+  v1.get("/meta", (req, res) => res.json({ data: cfg.DEMO_MODE ? { demo: true, yourIp: req.ip, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS.map(({ role, email, label }) => ({ role, email, label })) } : { demo: false }, meta: {} }));
   let openApiDoc: ReturnType<typeof buildOpenApiDocument> | undefined;
   v1.get("/openapi.json", (_req, res) => res.json((openApiDoc ??= buildOpenApiDocument())));
   app.use("/api/v1", v1);

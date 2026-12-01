@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: doctorconnect
       POSTGRES_PASSWORD: doctorconnect
       POSTGRES_DB: doctorconnect
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"] # localhost only: the dev password is weak on purpose, so never expose it to the network
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U doctorconnect"]
@@ -16,7 +16,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"] # localhost only (no password in development)
 
   api:
     profiles: ["api"]

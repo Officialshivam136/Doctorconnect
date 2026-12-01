@@ -248,7 +248,7 @@ Last full run, recorded in [`docs/QA_TEST_PLAN.md`](docs/QA_TEST_PLAN.md):
 
 | Suite | Result |
 |---|---|
-| API integration tests (real PostgreSQL) | 531 passed, 1 skipped (a PostGIS comparison that needs PostGIS and runs in CI) |
+| API integration tests (real PostgreSQL) | 683 passed, 1 skipped (a PostGIS comparison that needs PostGIS and runs in CI) |
 | Web unit and component tests | 76 passed |
 | Browser end-to-end tests (Chrome), including WCAG 2.1 A/AA accessibility scans | 23 passed |
 | Mobile (analyzer, unit and widget, contract tests against the real API) | clean; 104 unit and widget, 20 contract |
@@ -279,7 +279,7 @@ Health data is sensitive, so the defaults are conservative. The full model is in
 - **Auditability.** Sensitive actions (verification decisions, refunds, suspensions, viewing an account or a support request) are written to an audit log.
 - **Content-Security-Policy** and standard security headers on every page.
 
-To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
+A security review was carried out before the public demo went up; its findings (one high-severity account-takeover flaw, among others, all fixed) and its limits are in [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md), and the checks that proved them now run on every build. To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ## Documentation
 
@@ -290,6 +290,8 @@ To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 | [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Data model and constraints |
 | [`docs/API_SPECIFICATION.md`](docs/API_SPECIFICATION.md) | Endpoints, errors, contracts |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model and controls |
+| [`docs/SECURITY_REVIEW.md`](docs/SECURITY_REVIEW.md) | The pre-deployment security review: what was tested, what was found and fixed, what is accepted, what is not covered |
+| [`docs/RENDER_SETUP.md`](docs/RENDER_SETUP.md) | Step-by-step guide to putting the demo on Render |
 | [`docs/QA_TEST_PLAN.md`](docs/QA_TEST_PLAN.md) | What is tested, how, and the latest results |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production runbook (not yet executed) |
 | [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md) | Phase-by-phase build log and decisions |

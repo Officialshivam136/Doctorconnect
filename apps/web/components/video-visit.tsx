@@ -22,7 +22,8 @@ export function VideoVisit({ appointmentId, timezone, locale, t }: { appointment
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["video", appointmentId] }); void qc.invalidateQueries({ queryKey: ["appointment", appointmentId] }); void qc.invalidateQueries({ queryKey: ["appointments"] }); };
   const join = useMutation({
     mutationFn: () => post<Join>(`/appointments/${appointmentId}/video/join`, {}),
-    onSuccess: (r) => { if (r.joinUrl) window.open(r.joinUrl, "_blank", "noopener,noreferrer"); refresh(); },
+    // Only ever open an https link, and without giving the new tab access to this one.
+    onSuccess: (r) => { if (r.joinUrl && /^https:\/\//i.test(r.joinUrl)) window.open(r.joinUrl, "_blank", "noopener,noreferrer"); refresh(); },
   });
   const end = useMutation({ mutationFn: () => post<VideoView>(`/appointments/${appointmentId}/video/end`, {}), onSuccess: refresh });
   const v = q.data;

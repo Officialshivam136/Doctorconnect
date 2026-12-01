@@ -47,6 +47,8 @@ Infrastructure as code, a staging environment, TLS and DNS, WAF, log shipping, b
 
 
 ## Public demo on Render (not production)
+Step-by-step instructions for someone setting this up for the first time: [`RENDER_SETUP.md`](RENDER_SETUP.md).
+
 `render.yaml` in the repository root is a Render Blueprint for a **demo**: sample data, shared sample accounts, simulated payments, no real messages. It is validated against Render's published Blueprint schema, and its start-up path (apply migrations to an empty database, create the sample data, start the API, start the web app against it) was rehearsed locally and driven with a real browser. **It has not been run on Render itself, and the Docker images have never been built** (Docker was not available), so expect to fix small things on the first deploy.
 
 **Steps**

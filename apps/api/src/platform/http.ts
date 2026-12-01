@@ -63,9 +63,12 @@ export function errorHandler(logger: Logger, report?: ErrorReporter) {
     if (err instanceof AppError) {
       return res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details }, meta });
     }
-    if ((err as any)?.type === "entity.parse.failed") {
-      return res.status(400).json({ error: { code: "BAD_REQUEST", message: "Malformed JSON body" }, meta });
-    }
+    const t = (err as any)?.type as string | undefined;
+    if (t === "entity.parse.failed") return res.status(400).json({ error: { code: "BAD_REQUEST", message: "Malformed JSON body" }, meta });
+    if (t === "entity.too.large") return res.status(413).json({ error: { code: "PAYLOAD_TOO_LARGE", message: "The request is too large" }, meta });
+    if (t === "charset.unsupported" || t === "encoding.unsupported") return res.status(415).json({ error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Unsupported content encoding" }, meta });
+    const st = Number((err as any)?.status ?? (err as any)?.statusCode);
+    if (st >= 400 && st < 500) return res.status(st).json({ error: { code: "BAD_REQUEST", message: "Invalid request" }, meta }); // a client error raised by a library: never a 500
     logger.error({ err, requestId: meta.requestId }, "unhandled error");
     try { report?.(err, { requestId: meta.requestId }); } catch { /* monitoring must never break the response */ }
     return res.status(500).json({ error: { code: "INTERNAL_ERROR", message: "Something went wrong" }, meta });

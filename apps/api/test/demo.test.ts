@@ -38,6 +38,7 @@ describe("/meta", () => {
     const demo = (await get("/meta")).body.data;
     expect(demo.demo).toBe(true);
     expect(demo.password).toBe(DEMO_PASSWORD);
+    expect(typeof demo.yourIp).toBe("string"); // lets whoever deploys check that the proxy setting identifies visitors correctly
     expect(demo.accounts.map((a: { role: string }) => a.role).sort()).toEqual(["CLINIC_ADMIN", "DOCTOR", "PATIENT", "PLATFORM_ADMIN", "SUPPORT_AGENT"]);
 
     const plain = makeHarness(); // an ordinary deployment
@@ -45,6 +46,7 @@ describe("/meta", () => {
       const r = await plain.api().get("/api/v1/meta");
       expect(r.body.data).toEqual({ demo: false });
       expect(JSON.stringify(r.body)).not.toContain(DEMO_PASSWORD);
+      expect(JSON.stringify(r.body)).not.toContain("yourIp");
     } finally { await plain.close(); }
   });
 });

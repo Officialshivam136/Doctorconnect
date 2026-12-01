@@ -24,6 +24,8 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default("http://localhost:3000"),
   COOKIE_SECURE: bool.default(false),
   RATE_LIMIT_ENABLED: bool.default(true),
+  SEND_LIMIT_PER_10_MIN: z.coerce.number().int().min(1).max(1000).default(10), // per client address, for endpoints that send an SMS or email
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1), // reverse proxies in front of the API (0 = none)
   SMS_PROVIDER: z.enum(["console", "msg91"]).default("console"),
   EMAIL_PROVIDER: z.enum(["console", "ses"]).default("console"),
   STORAGE_PROVIDER: z.enum(["mock", "s3"]).default("mock"),

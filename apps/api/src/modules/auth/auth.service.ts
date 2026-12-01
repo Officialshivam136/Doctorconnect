@@ -14,6 +14,8 @@ import type { AuthResult, ClientCtx, PublicUser, SessionTokens } from "./auth.ty
 import { randomBytes, randomUUID } from "node:crypto";
 
 const ISSUER = "doctorconnect";
+/** Tokens are signed and verified with exactly this algorithm. Pinning it means a token cannot choose a weaker or different one. */
+const JWT_ALG = "HS256" as const;
 const RECOVERY_RE = /^[0-9a-f]{5}-[0-9a-f]{5}$/i;
 const INVALID_OTP = () => new AppError("INVALID_OTP", 400, "The code is invalid or has expired");
 /** The wrong-guess budget of this code is spent. Said plainly so the person asks for a new code instead of retyping the same one. */
@@ -92,15 +94,26 @@ export class AuthService {
 
   // ───────────── Email + password ─────────────
   async register(input: { email: string; password: string; fullName: string; role: "PATIENT" | "DOCTOR" | "CLINIC_ADMIN" | "HOSPITAL_ADMIN" }) {
+    // Hashed BEFORE looking the address up, so an address that already has an account takes as long to answer as a new one.
+    const passwordHash = await hashPassword(input.password);
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing && existing.status !== "PENDING_VERIFICATION") return; // silent: no enumeration
     if (!existing) {
       await this.prisma.user.create({
         data: {
-          email: input.email, fullName: input.fullName, role: input.role,
-          passwordHash: await hashPassword(input.password), status: "PENDING_VERIFICATION",
+          email: input.email, fullName: input.fullName, role: input.role, passwordHash, status: "PENDING_VERIFICATION",
           ...(input.role === "PATIENT" && { patient: { create: {} } }),
         },
+      });
+    } else {
+      // The address is claimed but nobody has proved they own it. Whoever registers LAST is the one who will receive the code, so
+      // their details win. Keeping the first claimant's password would let anyone pre-register someone else's email, wait for the real
+      // owner to verify it, and then sign in to the owner's account.
+      await this.prisma.$transaction(async (tx) => {
+        await tx.user.update({ where: { id: existing.id }, data: { fullName: input.fullName, role: input.role, passwordHash, failedLogins: 0, lockedUntil: null } });
+        await tx.session.updateMany({ where: { userId: existing.id, revokedAt: null }, data: { revokedAt: new Date() } });
+        if (input.role === "PATIENT") await tx.patient.upsert({ where: { userId: existing.id }, update: {}, create: { userId: existing.id } });
+        else await tx.patient.deleteMany({ where: { userId: existing.id, appointments: { none: {} } } });
       });
     }
     await this.requestOtp("EMAIL", input.email, "REGISTER");
@@ -165,7 +178,7 @@ export class AuthService {
   private async completeLogin(user: User, ctx: ClientCtx, via: string): Promise<AuthResult> {
     await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() } });
     if (user.mfaEnabled) {
-      const mfaToken = jwt.sign({ sub: user.id, purpose: "mfa" }, this.cfg.JWT_ACCESS_SECRET, { expiresIn: 300, issuer: ISSUER });
+      const mfaToken = jwt.sign({ sub: user.id, purpose: "mfa" }, this.cfg.JWT_ACCESS_SECRET, { expiresIn: 300, issuer: ISSUER, algorithm: JWT_ALG });
       return { kind: "mfa_required", mfaToken };
     }
     // A public demo's shared sample accounts skip two-step set-up (nobody could share a phone's authenticator). Only in DEMO_MODE, which production refuses.
@@ -189,7 +202,7 @@ export class AuthService {
       },
     });
     const accessToken = jwt.sign({ role: user.role, sid: session.id, mfa: opts.mfaVerified }, this.cfg.JWT_ACCESS_SECRET, {
-      subject: user.id, expiresIn: this.cfg.ACCESS_TTL_SEC, issuer: ISSUER,
+      subject: user.id, expiresIn: this.cfg.ACCESS_TTL_SEC, issuer: ISSUER, algorithm: JWT_ALG,
     });
     return { accessToken, refreshToken, expiresIn: this.cfg.ACCESS_TTL_SEC };
   }
@@ -227,7 +240,7 @@ export class AuthService {
 
   verifyAccessToken(token: string) {
     try {
-      const p = jwt.verify(token, this.cfg.JWT_ACCESS_SECRET, { issuer: ISSUER }) as jwt.JwtPayload;
+      const p = jwt.verify(token, this.cfg.JWT_ACCESS_SECRET, { issuer: ISSUER, algorithms: [JWT_ALG] }) as jwt.JwtPayload;
       if (!p.sid || !p.sub || p.purpose) return null; // purpose-bound tokens (e.g. MFA) are not access tokens
       return { userId: p.sub, sid: p.sid as string };
     } catch {
@@ -325,7 +338,7 @@ export class AuthService {
   async mfaVerify(mfaToken: string, code: string, ctx: ClientCtx) {
     let sub: string;
     try {
-      const p = jwt.verify(mfaToken, this.cfg.JWT_ACCESS_SECRET, { issuer: ISSUER }) as jwt.JwtPayload;
+      const p = jwt.verify(mfaToken, this.cfg.JWT_ACCESS_SECRET, { issuer: ISSUER, algorithms: [JWT_ALG] }) as jwt.JwtPayload;
       if (p.purpose !== "mfa" || !p.sub) throw new Error();
       sub = p.sub;
     } catch {

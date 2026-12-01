@@ -75,6 +75,14 @@ services:
         value: "false"
       - key: JOBS_DRIVER
         value: interval
+      # How many reverse proxies sit in front of the API. Rate limits tell visitors apart by the address behind them, so this must be right.
+      # After deploying, open https://doctorconnect-demo.onrender.com/api/v1/meta and compare `yourIp` with your real public address
+      # (search "what is my ip"). If they differ, change this number and redeploy. See docs/RENDER_SETUP.md.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      # A demo sends no real messages, so the limit on message-sending routes can be generous (production default is 10 per 10 minutes).
+      - key: SEND_LIMIT_PER_10_MIN
+        value: "200"
 
   # ── Web app
   - type: web

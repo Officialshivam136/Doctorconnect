@@ -14,4 +14,6 @@ export const DEMO_ACCOUNTS: { role: DemoRole; email: string; fullName: string; l
   { role: "PLATFORM_ADMIN", email: `admin${DEMO_EMAIL_DOMAIN}`, fullName: "Operations Admin", label: "Platform admin" },
 ];
 
-export const isDemoAccount = (email: string | null | undefined) => !!email && email.toLowerCase().endsWith(DEMO_EMAIL_DOMAIN);
+/** Exactly the published sample accounts, not "anything at the demo domain": nobody can gain demo privileges by registering a look-alike address. */
+const DEMO_SET = new Set(DEMO_ACCOUNTS.map((a) => a.email));
+export const isDemoAccount = (email: string | null | undefined) => !!email && DEMO_SET.has(email.toLowerCase());

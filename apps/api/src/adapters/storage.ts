@@ -25,8 +25,21 @@ export const MAX_DOC_BYTES = 10 * 1024 * 1024;
 const UPLOAD_TTL_SEC = 300;
 
 /** Builds a namespaced, unguessable key. The prefix is what ownership checks rely on. */
+/**
+ * True only for a key this module would have issued for this doctor: their own prefix, then ONE file name made of the characters
+ * credentialKey allows. Anything with `..`, extra slashes or other characters is refused, so no storage backend can be made to
+ * resolve a key into another doctor's folder.
+ */
+export function isCredentialKeyOf(doctorId: string, key: string): boolean {
+  const prefix = `credentials/${doctorId}/`;
+  if (!key.startsWith(prefix)) return false;
+  const name = key.slice(prefix.length);
+  return /^[\w.-]{1,200}$/.test(name) && !name.includes("..");
+}
+
 export function credentialKey(doctorId: string, filename: string) {
-  const safe = filename.replace(/[^\w.-]+/g, "_").slice(-80);
+  // Runs of dots collapse to one, so an issued key never contains ".." (isCredentialKeyOf refuses that sequence).
+  const safe = filename.replace(/[^\w.-]+/g, "_").replace(/\.{2,}/g, ".").slice(-80);
   return `credentials/${doctorId}/${randomUUID()}-${safe}`;
 }
 
