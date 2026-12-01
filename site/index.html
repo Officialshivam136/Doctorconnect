@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DoctorConnect: find and book verified doctors in Noida</title>
+<meta name="description" content="DoctorConnect is a doctor discovery and appointment booking platform for Noida, India: web app, REST API and patient mobile app. Project site with screenshots, architecture and status.">
+<meta property="og:title" content="DoctorConnect">
+<meta property="og:description" content="Find and book verified doctors in Noida. Web app, API and mobile app, built and tested, pre-launch.">
+<meta property="og:image" content="assets/doctor-search.png">
+<meta name="theme-color" content="#087e83">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23087e83'/%3E%3Cpath d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root { --primary:#087e83; --primary-d:#066a6e; --secondary:#142b45; --bg:#f7fafa; --surface:#fff; --muted:#52667a; --line:#d9e3e6; --warn:#92400e; --warn-bg:#fffbeb; --warn-line:#fcd34d; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; color:var(--secondary); background:var(--bg); line-height:1.6; }
+  a { color:var(--primary); }
+  a:focus-visible, button:focus-visible { outline:3px solid var(--primary); outline-offset:2px; border-radius:4px; }
+  .skip { position:absolute; left:-999px; top:0; background:#fff; padding:.5rem 1rem; z-index:10; }
+  .skip:focus { left:.5rem; top:.5rem; }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 1.25rem; }
+  header.top { background:var(--surface); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header.top .wrap { display:flex; align-items:center; gap:1rem; min-height:60px; flex-wrap:wrap; }
+  .brand { font-weight:700; font-size:1.2rem; color:var(--secondary); text-decoration:none; margin-right:auto; }
+  .brand span { color:var(--primary); }
+  nav a { color:var(--secondary); text-decoration:none; font-weight:500; font-size:.95rem; padding:.4rem .6rem; border-radius:6px; }
+  nav a:hover { background:var(--bg); }
+  .btn { display:inline-block; padding:.7rem 1.2rem; border-radius:8px; font-weight:600; text-decoration:none; border:1px solid var(--primary); }
+  .btn.primary { background:var(--primary); color:#fff; }
+  .btn.primary:hover { background:var(--primary-d); }
+  .btn.ghost { background:var(--surface); color:var(--primary); }
+  .btn.ghost:hover { background:var(--bg); }
+  .hero { padding:4rem 0 2.5rem; }
+  .hero .grid { display:grid; grid-template-columns:1.05fr 1fr; gap:2.5rem; align-items:center; }
+  .eyebrow { display:inline-block; font-size:.8rem; font-weight:600; color:var(--primary); background:#e3f4f4; border:1px solid #bfe3e4; padding:.2rem .7rem; border-radius:99px; }
+  h1 { font-size:clamp(2rem,4.6vw,3.2rem); line-height:1.12; margin:.8rem 0 1rem; letter-spacing:-.02em; }
+  .lead { font-size:1.15rem; color:var(--muted); margin:0 0 1.5rem; max-width:34rem; }
+  .actions { display:flex; gap:.75rem; flex-wrap:wrap; }
+  .shot { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); box-shadow:0 12px 32px rgba(20,43,69,.12); }
+  .shot img { display:block; width:100%; height:auto; }
+  .notice { background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn); border-radius:10px; padding:1rem 1.25rem; margin:0 0 .5rem; font-size:.97rem; }
+  .notice strong { color:#78350f; }
+  section { padding:3rem 0; }
+  section.alt { background:var(--surface); border-block:1px solid var(--line); }
+  h2 { font-size:1.8rem; margin:0 0 .5rem; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:0 0 2rem; max-width:44rem; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1.25rem; }
+  section.alt .card { background:var(--bg); }
+  .card h3 { margin:0 0 .5rem; font-size:1.05rem; }
+  .card ul { margin:0; padding-left:1.1rem; color:var(--muted); font-size:.95rem; }
+  .card li { margin:.3rem 0; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; }
+  .stat { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1rem 1.25rem; }
+  .stat b { display:block; font-size:2rem; line-height:1.1; color:var(--primary); }
+  .stat span { color:var(--muted); font-size:.92rem; }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1.5rem; }
+  figure { margin:0; }
+  figure .shot { box-shadow:0 4px 14px rgba(20,43,69,.08); }
+  figcaption { margin-top:.6rem; font-size:.93rem; color:var(--muted); }
+  figcaption b { color:var(--secondary); }
+  .chips { display:flex; flex-wrap:wrap; gap:.5rem; padding:0; list-style:none; margin:0; }
+  .chips li { background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:.3rem .85rem; font-size:.9rem; }
+  section.alt .chips li { background:var(--bg); }
+  pre { background:var(--secondary); color:#e8f1f2; padding:1.1rem 1.25rem; border-radius:10px; overflow-x:auto; font-size:.88rem; line-height:1.55; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  p code, li code { background:#e8f1f2; padding:.1rem .35rem; border-radius:4px; font-size:.88em; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+  .flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:.6rem; margin:1rem 0 0; }
+  .flow .node { flex:1 1 150px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:.8rem 1rem; font-size:.92rem; }
+  .flow .node b { display:block; color:var(--primary); }
+  .flow .arrow { align-self:center; color:var(--muted); font-size:1.3rem; }
+  footer { padding:2rem 0 3rem; color:var(--muted); font-size:.9rem; border-top:1px solid var(--line); }
+  @media (max-width:860px) { .hero .grid, .two { grid-template-columns:1fr; } .hero { padding-top:2.5rem; } nav { display:none; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">Doctor<span>Connect</span></a>
+    <nav aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#screens">Screenshots</a>
+      <a href="#how">How it is built</a>
+      <a href="#status">Status</a>
+      <a href="#run">Run it</a>
+    </nav>
+    <a class="btn primary" href="https://github.com/Officialshivam136/Doctorconnect">View on GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap grid">
+      <div>
+        <span class="eyebrow">Pre-launch project &middot; Noida, India</span>
+        <h1>Find and book verified doctors, from search to visit summary.</h1>
+        <p class="lead">DoctorConnect is a complete doctor-discovery and appointment platform: a web app, a REST API and a patient mobile app, with the back-office to run it. In English and Hindi.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/Officialshivam136/Doctorconnect">Source code</a>
+          <a class="btn ghost" href="#run">Run it locally</a>
+          <a class="btn ghost" href="https://github.com/Officialshivam136/Doctorconnect/tree/main/docs">Documentation</a>
+        </div>
+      </div>
+      <div class="shot"><img src="assets/doctor-search.png" alt="The doctor search page listing three doctors with fees and confirmation type" width="1280" height="800" fetchpriority="high"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <p class="notice" role="note"><strong>This site is a showcase, not the running app.</strong> GitHub Pages serves static files only, while DoctorConnect needs a server and a database, so there is no live demo here. The screenshots are from the real application running on fictional sample data. To use the app, <a href="#run">run it locally</a> in a few minutes.</p>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <p class="sub">One platform for the four groups of people who use it.</p>
+      <div class="cards">
+        <div class="card"><h3>Patients</h3><ul>
+          <li>Search by name, specialization, area, fee and open day</li>
+          <li>Book in a minute, for yourself or family</li>
+          <li>Pay online or at the clinic; automatic refunds</li>
+          <li>Video visits with a waiting room</li>
+          <li>Printable visit summaries; ratings; notification centre; help desk</li>
+        </ul></div>
+        <div class="card"><h3>Doctors</h3><ul>
+          <li>Profile, documents (virus-scanned) and practice locations</li>
+          <li>Weekly schedule and leave that cannot silently break a booking</li>
+          <li>Approve requests, run the visit, propose a new time</li>
+          <li>Visit notes with private notes; earnings; reviews</li>
+        </ul></div>
+        <div class="card"><h3>Clinics and hospitals</h3><ul>
+          <li>Organizations with several branches</li>
+          <li>Invite doctors and front-desk staff</li>
+          <li>Role-limited access: receptionists never see medical information</li>
+        </ul></div>
+        <div class="card"><h3>Platform team</h3><ul>
+          <li>Verification queue with signed, expiring document links</li>
+          <li>Operations dashboard and refund desk</li>
+          <li>Support queue, account suspension, review moderation</li>
+          <li>Searchable audit log</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="quality">
+    <div class="wrap">
+      <h2>Tested the hard way</h2>
+      <p class="sub">The risky parts (money, double booking, access to health information) are tested against a real PostgreSQL database and a real browser, not only mocks.</p>
+      <div class="stats">
+        <div class="stat"><b>531</b><span>API integration tests</span></div>
+        <div class="stat"><b>76</b><span>web unit and component tests</span></div>
+        <div class="stat"><b>23</b><span>browser end-to-end tests, with WCAG 2.1 AA scans</span></div>
+        <div class="stat"><b>124</b><span>mobile unit, widget and contract tests</span></div>
+      </div>
+      <div class="cards" style="margin-top:1.25rem">
+        <div class="card"><h3>No double booking</h3><p style="margin:0;color:var(--muted);font-size:.95rem">A database exclusion constraint is the last line of defence. Twenty simultaneous bookers for one slot produce exactly one booking.</p></div>
+        <div class="card"><h3>Refunds that cannot repeat</h3><p style="margin:0;color:var(--muted);font-size:.95rem">Retries check the payment gateway first, so one payment can never be refunded twice.</p></div>
+        <div class="card"><h3>Health data stays private</h3><p style="margin:0;color:var(--muted);font-size:.95rem">Sensitive text is encrypted at rest. Notifications say when and with whom, never why. Strangers get &ldquo;not found&rdquo;.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screens">
+    <div class="wrap">
+      <h2>Screenshots</h2>
+      <p class="sub">From the real application, on fictional sample data.</p>
+      <div class="gallery">
+        <figure><div class="shot"><img loading="lazy" src="assets/doctor-profile.png" alt="A doctor's profile with fee, clinic and a list of open appointment times" width="1280" height="800"></div><figcaption><b>Doctor profile.</b> Real open times only, never invented slots.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/patient-hindi.png" alt="The doctor search page in Hindi for a signed-in patient" width="1280" height="800"></div><figcaption><b>Hindi interface.</b> Every patient screen is available in Hindi.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/visit-summary.png" alt="A printable visit summary showing diagnosis, medicines and advice" width="1280" height="800"></div><figcaption><b>Visit summary.</b> Printable; the doctor's private notes are never shown.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/notifications.png" alt="The notification centre listing a message that a visit summary is ready" width="1280" height="800"></div><figcaption><b>Notification centre.</b> Everything sent by SMS or email also appears in the app.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/review.png" alt="A patient rating a completed visit with five stars and a comment" width="1280" height="800"></div><figcaption><b>Reviews.</b> Rate a completed visit; the reviewer's name is never shown.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/doctor-visit-notes.png" alt="The doctor's form for writing a diagnosis, medicines, advice and private notes" width="1280" height="800"></div><figcaption><b>Visit notes.</b> Patient-visible summary and private notes, with a correction window.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/doctor-dashboard.png" alt="The doctor's dashboard with requests, today's appointments and recent visits" width="1280" height="800"></div><figcaption><b>Doctor dashboard.</b> Requests, today's visits and recent visits to write up.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/admin-overview.png" alt="The operations dashboard with queues waiting for review and the health of background work" width="1280" height="800"></div><figcaption><b>Operations dashboard.</b> Work waiting for a person, and early warnings.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/admin-support.png" alt="The support queue listing an open request" width="1280" height="800"></div><figcaption><b>Support queue.</b> Replies, internal notes, assignment and status.</figcaption></figure>
+        <figure><div class="shot"><img loading="lazy" src="assets/admin-users.png" alt="Account search results for a patient" width="1280" height="800"></div><figcaption><b>Account administration.</b> Search accounts; only admins can suspend.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="how">
+    <div class="wrap">
+      <h2>How it is built</h2>
+      <p class="sub">A modular monolith with the database as the final authority, and every outside service behind a replaceable adapter.</p>
+      <div class="flow" aria-label="Architecture overview">
+        <div class="node"><b>Web app</b>Next.js, React, Tailwind. Same-origin, HTTP-only cookies.</div><div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="node"><b>REST API</b>Express, TypeScript, Prisma. OpenAPI generated from the validators.</div><div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="node"><b>PostgreSQL</b>Constraints for no double booking. PostGIS optional.</div>
+      </div>
+      <div class="flow">
+        <div class="node"><b>Mobile app</b>Flutter, for patients.</div><div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="node"><b>Background jobs</b>Outbox relay, refunds, reminders, delivery.</div><div class="arrow" aria-hidden="true">&rarr;</div>
+        <div class="node"><b>Adapters</b>Razorpay, MSG91, SES, S3 and ClamAV, Daily.</div>
+      </div>
+      <div class="two" style="margin-top:2rem">
+        <div>
+          <h3>Engineering choices</h3>
+          <ul>
+            <li>One writer for appointment state: a state machine with compare-and-set updates.</li>
+            <li>Transactional outbox for side effects, with idempotent consumers.</li>
+            <li>Money is integer paise, never floating point.</li>
+            <li>Mock providers are refused at start-up in production.</li>
+            <li>Module rules enforced by configuration: services may call services, never another module's repository.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Stack</h3>
+          <ul class="chips">
+            <li>TypeScript</li><li>Next.js 16</li><li>React 19</li><li>Tailwind CSS 4</li><li>Express</li><li>Prisma</li><li>PostgreSQL</li><li>Redis</li><li>Zod</li><li>Flutter</li><li>Vitest</li><li>Playwright</li><li>axe-core</li><li>Docker</li><li>GitHub Actions</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="status">
+    <div class="wrap">
+      <h2>Status, honestly</h2>
+      <p class="sub">Built and tested, <strong>not launched</strong>. These are the things between this repository and real patients.</p>
+      <div class="cards">
+        <div class="card"><h3>Not run against live services</h3><p style="margin:0;color:var(--muted);font-size:.95rem">Payments, SMS, email, document storage and video are tested against fakes. Each needs one real sandbox run.</p></div>
+        <div class="card"><h3>Not on a physical phone</h3><p style="margin:0;color:var(--muted);font-size:.95rem">The mobile app passes its analyzer and tests but has not run on a device.</p></div>
+        <div class="card"><h3>Legal review needed</h3><p style="margin:0;color:var(--muted);font-size:.95rem">Privacy policy, data-protection duties and telemedicine rules. Visit summaries are not legal e-prescriptions.</p></div>
+        <div class="card"><h3>Language</h3><p style="margin:0;color:var(--muted);font-size:.95rem">Hindi text awaits a native-speaker review; doctor and admin screens are English only.</p></div>
+      </div>
+      <p style="margin-top:1.25rem">Full list: <a href="https://github.com/Officialshivam136/Doctorconnect/blob/main/docs/LAUNCH_READINESS.md">docs/LAUNCH_READINESS.md</a>.</p>
+    </div>
+  </section>
+
+  <section class="alt" id="run">
+    <div class="wrap">
+      <h2>Run it locally</h2>
+      <p class="sub">Needs Node.js 20+ and pnpm. A database comes from Docker, or from an embedded PostgreSQL if you have no Docker.</p>
+<pre><code>git clone https://github.com/Officialshivam136/Doctorconnect.git
+cd Doctorconnect
+pnpm install
+cp .env.example .env          # fill the three secrets: openssl rand -base64 48
+
+pnpm --filter @doctorconnect/api dev:db        # embedded database (or: docker compose -f infra/docker-compose.yml up -d)
+pnpm --filter @doctorconnect/api db:migrate
+pnpm --filter @doctorconnect/api db:seed       # fictional sample data
+
+pnpm --filter @doctorconnect/api dev           # API  http://localhost:4000
+pnpm --filter @doctorconnect/web dev           # Web  http://localhost:3000</code></pre>
+      <p>In development no SMS is sent: the one-time sign-in code is printed in the API console. The README explains accounts, configuration and tests in full.</p>
+      <p><a class="btn primary" href="https://github.com/Officialshivam136/Doctorconnect#readme">Read the README</a></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>DoctorConnect is a pre-launch project. All doctors, patients and clinics shown are fictional. This is not medical advice and not for emergencies: in an emergency call 112.</p>
+    <p><a href="https://github.com/Officialshivam136/Doctorconnect">Source</a> &middot; <a href="https://github.com/Officialshivam136/Doctorconnect/blob/main/SECURITY.md">Security policy</a> &middot; <a href="https://github.com/Officialshivam136/Doctorconnect/blob/main/CONTRIBUTING.md">Contributing</a></p>
+  </div>
+</footer>
+</body>
+</html>

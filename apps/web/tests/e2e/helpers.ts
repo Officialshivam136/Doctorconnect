@@ -5,13 +5,13 @@ export const API = "http://localhost:4010";
 export const PASSWORD = "correct-horse-battery";
 export const rand = () => Math.random().toString(36).slice(2, 8);
 
-export async function seedDoctor(request: APIRequestContext, o: { name?: string; feeRupees?: number; bookingMode?: "INSTANT" | "REQUEST"; verified?: boolean } = {}) {
+export async function seedDoctor(request: APIRequestContext, o: { name?: string; feeRupees?: number; bookingMode?: "INSTANT" | "REQUEST"; verified?: boolean; clinicName?: string } = {}) {
   const r = await request.post(`${API}/__e2e/seed/doctor`, { data: o });
   expect(r.ok()).toBeTruthy();
   return (await r.json()) as { email: string; password: string; doctorId: string; name: string };
 }
-export async function seedAdmin(request: APIRequestContext) {
-  const r = await request.post(`${API}/__e2e/seed/admin`);
+export async function seedAdmin(request: APIRequestContext, name?: string) {
+  const r = await request.post(`${API}/__e2e/seed/admin`, { data: { name } });
   expect(r.ok()).toBeTruthy();
   return (await r.json()) as { email: string; password: string };
 }

@@ -51,7 +51,7 @@ control.get("/invite", (req, res) => { const m = invites.last(String(req.query.e
 
 /** A doctor with a schedule. verified=true makes them bookable immediately; otherwise they start as a draft needing review. */
 control.post("/seed/doctor", async (req, res) => {
-  const b = req.body as { name?: string; feeRupees?: number; onlineFeeRupees?: number; bookingMode?: "INSTANT" | "REQUEST"; verified?: boolean; city?: string };
+  const b = req.body as { name?: string; feeRupees?: number; onlineFeeRupees?: number; bookingMode?: "INSTANT" | "REQUEST"; verified?: boolean; city?: string; clinicName?: string };
   const id = uniq();
   const email = `doc-${id}@example.test`;
   const user = await prisma.user.create({ data: { email, fullName: b.name ?? `Dr. E2E ${id}`, role: "DOCTOR", status: "ACTIVE", passwordHash: await hashPassword(PASSWORD) } });
@@ -63,7 +63,7 @@ control.post("/seed/doctor", async (req, res) => {
       verificationStatus: b.verified === false ? "DRAFT" : "VERIFIED", publiclyBookable: b.verified !== false, specializations: { create: { specializationId: spec.id, isPrimary: true } },
     },
   });
-  const clinic = await prisma.clinic.create({ data: { name: `E2E Clinic ${id}`, addressLine: "Fictional Road", locality: "Sector 18", city: b.city ?? "Noida", state: "Uttar Pradesh", pincode: "201301" } });
+  const clinic = await prisma.clinic.create({ data: { name: b.clinicName ?? `E2E Clinic ${id}`, addressLine: "Fictional Road", locality: "Sector 18", city: b.city ?? "Noida", state: "Uttar Pradesh", pincode: "201301" } });
   await prisma.doctorClinic.create({ data: { doctorId: doctor.id, clinicId: clinic.id } });
   for (let weekday = 0; weekday <= 6; weekday++) {
     await prisma.availabilityRule.createMany({ data: [
@@ -74,9 +74,9 @@ control.post("/seed/doctor", async (req, res) => {
   res.json({ email, password: PASSWORD, doctorId: doctor.id, name: doctor.displayName });
 });
 
-control.post("/seed/admin", async (_req, res) => {
+control.post("/seed/admin", async (req, res) => {
   const email = `admin-${uniq()}@example.test`;
-  await prisma.user.create({ data: { email, fullName: "E2E Platform Admin", role: "PLATFORM_ADMIN", status: "ACTIVE", passwordHash: await hashPassword(PASSWORD) } });
+  await prisma.user.create({ data: { email, fullName: (req.body as { name?: string } | undefined)?.name ?? "E2E Platform Admin", role: "PLATFORM_ADMIN", status: "ACTIVE", passwordHash: await hashPassword(PASSWORD) } });
   res.json({ email, password: PASSWORD });
 });
 
