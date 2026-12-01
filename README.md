@@ -248,7 +248,7 @@ Last full run, recorded in [`docs/QA_TEST_PLAN.md`](docs/QA_TEST_PLAN.md):
 
 | Suite | Result |
 |---|---|
-| API integration tests (real PostgreSQL) | 683 passed, 1 skipped (a PostGIS comparison that needs PostGIS and runs in CI) |
+| API integration tests (real PostgreSQL) | 685 passed, 1 skipped (a PostGIS comparison that needs PostGIS and runs in CI) |
 | Web unit and component tests | 76 passed |
 | Browser end-to-end tests (Chrome), including WCAG 2.1 A/AA accessibility scans | 23 passed |
 | Mobile (analyzer, unit and widget, contract tests against the real API) | clean; 104 unit and widget, 20 contract |
