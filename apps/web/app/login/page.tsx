@@ -12,6 +12,7 @@ import { useT } from "@/lib/i18n";
 import { homeFor, safeNext } from "@/lib/session";
 import type { User } from "@/lib/types";
 import { Alert, Button, Card, Tabs, TextField } from "@/components/ui";
+import { ResendCode } from "@/components/resend-code";
 
 type SessionResult = { user: User; mfaEnrollmentRequired?: boolean } | { mfaRequired: true; mfaToken: string };
 
@@ -69,6 +70,7 @@ function PatientLogin({ run, busy, onDone }: Shared) {
       <TextField label={t("login.codeSentTo", { phone })} inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={codeForm.formState.errors.code?.message} {...codeForm.register("code")} />
       <TextField label={t("login.nameFirstTime")} autoComplete="name" hint={t("login.nameHint")} {...codeForm.register("fullName")} />
       <Button type="submit" loading={busy} className="w-full">{t("login.verify")}</Button>
+      <ResendCode send={() => post("/auth/otp/request", { phone })} onSent={() => codeForm.resetField("code")} />
       <Button variant="ghost" className="w-full" onClick={() => setPhone(null)}>{t("login.differentNumber")}</Button>
     </form>
   );

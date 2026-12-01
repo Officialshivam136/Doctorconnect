@@ -8,6 +8,7 @@ import { post } from "@/lib/api";
 import { friendlyError } from "@/lib/errors";
 import { useT } from "@/lib/i18n";
 import { Alert, Button, Card, TextField } from "@/components/ui";
+import { ResendCode } from "@/components/resend-code";
 
 export default function ForgotPage() {
   const t = useT();
@@ -36,6 +37,7 @@ export default function ForgotPage() {
             <TextField label={t("forgot.code")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={resetForm.formState.errors.code?.message} {...resetForm.register("code")} />
             <TextField label={t("forgot.newPassword")} type="password" autoComplete="new-password" hint={t("register.passwordHint")} error={resetForm.formState.errors.newPassword?.message} {...resetForm.register("newPassword")} />
             <Button type="submit" loading={busy} className="w-full">{t("forgot.reset")}</Button>
+            <ResendCode send={() => post("/auth/password/forgot", { email })} onSent={() => { resetForm.resetField("code"); setError(null); }} />
           </form>
         )}
       </Card>

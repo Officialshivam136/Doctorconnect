@@ -15,6 +15,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 const ISSUER = "doctorconnect";
 const RECOVERY_RE = /^[0-9a-f]{5}-[0-9a-f]{5}$/i;
 const INVALID_OTP = () => new AppError("INVALID_OTP", 400, "The code is invalid or has expired");
+/** The wrong-guess budget of this code is spent. Said plainly so the person asks for a new code instead of retyping the same one. */
+const OTP_ATTEMPTS_EXCEEDED = () => new AppError("OTP_ATTEMPTS_EXCEEDED", 400, "Too many wrong codes. Request a new code.");
 const INVALID_CREDS = () => new AppError("INVALID_CREDENTIALS", 401, "Incorrect email or password");
 
 export const toPublicUser = (u: User): PublicUser => ({
@@ -64,7 +66,7 @@ export class AuthService {
       where: { id: ch.id, consumedAt: null, attempts: { lt: this.cfg.OTP_MAX_ATTEMPTS } },
       data: { attempts: { increment: 1 } },
     });
-    if (counted.count === 0) throw INVALID_OTP();
+    if (counted.count === 0) throw OTP_ATTEMPTS_EXCEEDED();
 
     if (!safeEqual(ch.codeHash, this.otpHash(target, purpose, code))) throw INVALID_OTP();
 

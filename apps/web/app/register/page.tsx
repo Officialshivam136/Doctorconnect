@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { homeFor } from "@/lib/session";
 import type { User } from "@/lib/types";
 import { Alert, Button, Card, SelectField, TextField } from "@/components/ui";
+import { ResendCode } from "@/components/resend-code";
 
 /** Doctors and clinic or hospital administrators register with email. Patients sign in with a mobile number instead. */
 export default function RegisterPage() {
@@ -54,6 +55,9 @@ export default function RegisterPage() {
           }))}>
             <TextField label={t("register.codeSentTo", { email })} inputMode="numeric" autoComplete="one-time-code" maxLength={6} error={codeForm.formState.errors.code?.message} {...codeForm.register("code")} />
             <Button type="submit" loading={busy} className="w-full">{t("login.verify")}</Button>
+            {/* The form values are kept, so asking again re-sends to the same pending account without retyping anything. */}
+            <ResendCode send={() => post("/auth/register", form.getValues())} onSent={() => { codeForm.reset(); setError(null); }} />
+            <Button variant="ghost" className="w-full" onClick={() => { setEmail(null); setError(null); }}>{t("register.differentEmail")}</Button>
           </form>
         )}
       </Card>

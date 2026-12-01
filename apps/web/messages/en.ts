@@ -430,6 +430,12 @@ export const en = {
   "nav.moderation": "Review moderation",
   "notif.new": "New",
   "notif.markRead": "Mark as read",
+  "code.resend": "Send a new code",
+  "code.resendIn": "Send a new code in {n}s",
+  "code.resent": "A new code was sent. Use the newest one.",
+  "register.differentEmail": "Use a different email",
+  "err.otpInvalid": "That code is wrong or has expired. Codes last 5 minutes. Check the newest one, or send a new code.",
+  "err.otpAttempts": "Too many wrong codes, so this code no longer works. Tap \"Send a new code\" to get a fresh one.",
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

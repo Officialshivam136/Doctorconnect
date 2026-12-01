@@ -41,7 +41,14 @@ describe("OTP login", () => {
     for (let i = 0; i < h.cfg.OTP_MAX_ATTEMPTS; i++) {
       expect((await h.api().post("/api/v1/auth/otp/verify").send({ phone, code: wrong })).body.error.code).toBe("INVALID_OTP");
     }
-    expect((await h.api().post("/api/v1/auth/otp/verify").send({ phone, code })).body.error.code).toBe("INVALID_OTP");
+    // The right code no longer works, and the person is told to ask for a new one (not given the vague "invalid" again).
+    const after = await h.api().post("/api/v1/auth/otp/verify").send({ phone, code });
+    expect(after.status).toBe(400);
+    expect(after.body.error.code).toBe("OTP_ATTEMPTS_EXCEEDED");
+    // A new code starts a fresh budget and works.
+    await h.api().post("/api/v1/auth/otp/request").send({ phone });
+    const fresh = h.sender.last(phone)!.code;
+    expect((await h.api().post("/api/v1/auth/otp/verify").send({ phone, code: fresh })).status).toBe(200);
   });
 
   it("rejects expired codes", async () => {

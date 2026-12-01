@@ -24,6 +24,8 @@ const BY_CODE: Record<string, MessageKey> = {
   TOO_MANY_DEPENDENTS: "err.tooManyDependents",
   MFA_REQUIRED: "err.mfaRequired",
   TOO_MANY_OPEN: "err.tooManyOpen",
+  INVALID_OTP: "err.otpInvalid",
+  OTP_ATTEMPTS_EXCEEDED: "err.otpAttempts",
   CLOSED: "err.closed",
 };
 
