@@ -31,7 +31,7 @@ services:
     dockerfilePath: ./infra/api.Dockerfile
     dockerContext: .
     # The free plan has no pre-deploy step, so migrations run when the container starts (they are safe to repeat).
-    dockerCommand: sh -c "pnpm exec prisma migrate deploy && node dist/server.js"
+    dockerCommand: sh scripts/start-with-migrations.sh # applies migrations, then starts (no shell quoting: Render passed the quoted form through wrongly)
     healthCheckPath: /readyz
     autoDeploy: true
     envVars:
