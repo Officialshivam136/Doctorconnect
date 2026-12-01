@@ -6,12 +6,15 @@
 Doctor discovery, appointment booking, online payments, video visits and the back-office to run it, as a web app, an API and a patient mobile app.
 
 [![CI](https://github.com/Officialshivam136/Doctorconnect/actions/workflows/ci.yml/badge.svg)](https://github.com/Officialshivam136/Doctorconnect/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live%20demo-Vercel-000000)](https://doctorconnect-demo.vercel.app)
 [![Project site](https://img.shields.io/badge/project%20site-GitHub%20Pages-087e83)](https://officialshivam136.github.io/Doctorconnect/)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6)
 ![Node](https://img.shields.io/badge/Node-%E2%89%A5%2020-5fa04e)
 ![Status](https://img.shields.io/badge/status-pre--launch-orange)
 
 </div>
+
+**Try it now: <https://doctorconnect-demo.vercel.app>** (sample data; sign in with one click as a patient, doctor, clinic administrator, support agent or platform admin).
 
 ![DoctorConnect: searching for a doctor](site/assets/doctor-search.png)
 
@@ -29,7 +32,7 @@ Doctor discovery, appointment booking, online payments, video visits and the bac
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
 - [Getting started](#getting-started)
-- [Deploy a public demo (Render)](#deploy-a-public-demo-render)
+- [Deploy a public demo](#deploy-a-public-demo)
 - [Configuration](#configuration)
 - [Testing and quality gates](#testing-and-quality-gates)
 - [API](#api)
@@ -140,6 +143,7 @@ apps/
 docs/         PRD, system design, schema, API, security, QA plan, deployment, launch readiness
 infra/        Dockerfiles and the local docker-compose stack
 render.yaml   Render Blueprint for a one-click public demo
+(apps/api/vercel.json and apps/api/api/ are the Vercel serverless entry for the live demo)
 site/         The static project site published to GitHub Pages
 ```
 
@@ -196,7 +200,9 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:4000/api/v1   # Android e
 
 See [`apps/mobile/README.md`](apps/mobile/README.md). The mobile app has passed its analyzer, unit, widget and API contract tests but **has not yet been run on a physical phone**.
 
-## Deploy a public demo (Render)
+## Deploy a public demo
+
+A live demo runs at **<https://doctorconnect-demo.vercel.app>**, hosted on Vercel (web app and API) with a Prisma Postgres database; see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#public-demo-on-vercel-live). The repository also contains a one-click Render Blueprint for deploying your own copy:
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Officialshivam136/Doctorconnect)
 

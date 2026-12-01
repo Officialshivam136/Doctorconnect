@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm exec prisma generate && pnpm build",
+  "outputDirectory": "public",
+  "functions": { "api/index.js": { "maxDuration": 30, "includeFiles": "{dist/**,prisma/schema.prisma}" } },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+}

@@ -88,3 +88,27 @@ export class BullScheduler implements JobScheduler {
     await this.queue?.close();
   }
 }
+
+/**
+ * For hosts where nothing runs between requests (serverless): due jobs are started alongside incoming requests instead of
+ * on timers. Safe for the same reason the timers are: every job is claim-safe, so any number of instances can tick at once.
+ * Each job runs at most once per `minGapMs` per instance, and a tick never overlaps the previous one.
+ */
+export class RequestDrivenJobs {
+  private lastStart = new Map<string, number>();
+  private inFlight: Promise<void> | null = null;
+  constructor(private jobs: Job[], private logger: Logger, private minGapMs = 5_000, private clock: () => number = Date.now) {}
+
+  /** Starts whichever jobs are due and returns a promise the platform can keep alive. Never throws. */
+  tick(): Promise<void> {
+    if (this.inFlight) return this.inFlight;
+    const now = this.clock();
+    const due = this.jobs.filter((j) => now - (this.lastStart.get(j.name) ?? -Infinity) >= Math.max(j.everyMs, this.minGapMs));
+    if (due.length === 0) return Promise.resolve();
+    for (const j of due) this.lastStart.set(j.name, now);
+    this.inFlight = Promise.all(due.map(async (j) => {
+      try { await j.run(); } catch (err) { this.logger.error({ job: j.name, err }, "background job failed"); }
+    })).then(() => { this.inFlight = null; });
+    return this.inFlight;
+  }
+}

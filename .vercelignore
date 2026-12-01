@@ -1,0 +1,10 @@
+apps/mobile
+docs
+site
+infra
+.github
+.vscode
+**/test-results
+apps/web/.next*
+apps/web/tests
+apps/api/test

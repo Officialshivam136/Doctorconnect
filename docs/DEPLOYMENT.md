@@ -69,3 +69,32 @@ Infrastructure as code, a staging environment, TLS and DNS, WAF, log shipping, b
 **Keeping it tidy.** Visitors share the data: bookings made by one visitor take slots from the next. Nothing resets automatically. To reset, delete the database and apply the Blueprint again (the sample world is recreated), or add a scheduled reset job.
 
 **Not a launch path.** Moving to real patients needs the steps above this section, a paid database with backups, Redis, an India region, real providers and the legal review in `LAUNCH_READINESS.md`.
+
+
+## Public demo on Vercel (live)
+The demo at **https://doctorconnect-demo.vercel.app** runs as two Vercel projects and one Postgres database, all in one Vercel team, using the same `DEMO_MODE` as the Render Blueprint above.
+
+| Piece | What | Where |
+|---|---|---|
+| Web app | Next.js, project `doctorconnect-demo`, root directory `apps/web` | `https://doctorconnect-demo.vercel.app` |
+| API | Express as one serverless function, project `doctorconnect-demo-api`, root directory `apps/api` | `https://doctorconnect-demo-api.vercel.app` |
+| Database | Prisma Postgres (free plan), resource `doctorconnect-demo-db`, connected to the API project | `DATABASE_URL` is set by the integration |
+
+**How the API runs without a server.** `apps/api/src/vercel.ts` is the entry (`apps/api/api/index.js` re-exports it; `vercel.json` rewrites every path to it). There are no timers between requests, so background work is started by requests (`RequestDrivenJobs` in `src/platform/jobs.ts`): each request starts whichever jobs are due (at most once per 5 seconds per instance), and a write request schedules one more tick a few seconds later so what it queued is handled promptly. This is safe because every job is claim-safe. Consequence: with **no traffic at all**, nothing runs (a reminder due at 3 a.m. is sent when the next request arrives). That is acceptable for a demo and **not** for production, which needs a long-running worker.
+
+**Configuration.** The API project has the variables in `.env.example` set to the demo values (`NODE_ENV=development`, `DEMO_MODE=true`, mock providers, `COOKIE_SECURE=true`, `APP_BASE_URL` and `CORS_ORIGINS` set to the web address) and three generated secrets. The web project has `API_ORIGIN` set to the API address; it is read at build time (the web app proxies `/api/v1` to it), so changing it needs a new deployment.
+
+**Deploying again** (from the repository root, with the Vercel CLI signed in to the team that owns the projects):
+```bash
+export VERCEL_ORG_ID=<team id> VERCEL_PROJECT_ID=<API project id>
+vercel deploy --prod --yes                 # API
+export VERCEL_PROJECT_ID=<web project id>
+vercel deploy --prod --yes                 # web app
+```
+The database was prepared once from a developer machine: `pnpm --filter @doctorconnect/api db:migrate` (13 migrations; the database supports the `btree_gist`, `pg_trgm` and `pgcrypto` extensions the schema needs) and `pnpm --filter @doctorconnect/api demo:seed` with the same secrets the API uses (the sample data contains encrypted fields). Seeding takes over a minute across the network, which is why it is not done at cold start; a cold start only checks whether the sample data exists. New migrations must be applied the same way before deploying code that needs them.
+
+**Things worth knowing**
+- `pnpm-workspace.yaml` approves the build scripts of the platform packages of `embedded-postgres` (used only by tests). Without it, `pnpm install --frozen-lockfile` fails on Linux (found when the first Vercel build failed; GitHub Actions would have failed the same way).
+- Prisma's generator also builds the `rhel-openssl-3.0.x` engine, which is what Vercel runs.
+- Vercel's Hobby plan is for non-commercial use. A showcase demo fits; a business should use a paid plan. This is **not a production setup**: sample data, shared public sample accounts, simulated payments, no real messages, rate limits kept per instance, and no Redis.
+- Visitors share the data: bookings made by one take slots from the next. Nothing resets automatically; to reset, empty the database and run the seed again.
