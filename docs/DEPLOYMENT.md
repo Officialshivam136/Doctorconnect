@@ -44,3 +44,28 @@
 
 ## Not covered here
 Infrastructure as code, a staging environment, TLS and DNS, WAF, log shipping, backup restore drills, autoscaling, and the domain-specific compliance items in `docs/LAUNCH_READINESS.md`.
+
+
+## Public demo on Render (not production)
+`render.yaml` in the repository root is a Render Blueprint for a **demo**: sample data, shared sample accounts, simulated payments, no real messages. It is validated against Render's published Blueprint schema, and its start-up path (apply migrations to an empty database, create the sample data, start the API, start the web app against it) was rehearsed locally and driven with a real browser. **It has not been run on Render itself, and the Docker images have never been built** (Docker was not available), so expect to fix small things on the first deploy.
+
+**Steps**
+1. Open `https://render.com/deploy?repo=https://github.com/Officialshivam136/Doctorconnect` (or Render dashboard, New, Blueprint, pick the repository), sign in, press *Apply*.
+2. Render creates `doctorconnect-demo-db` (PostgreSQL), `doctorconnect-demo-api` and `doctorconnect-demo` (web), and builds both Docker images. The first build takes several minutes.
+3. The API's start command applies all migrations, then starts. On an empty database `DEMO_MODE=true` creates the sample world once.
+4. Open `https://doctorconnect-demo.onrender.com`, go to *Sign in*, and use *Try the demo*.
+
+**If the names are taken.** Render gives each service the URL `https://<name>.onrender.com`. If `doctorconnect-demo` or `doctorconnect-demo-api` already exist on Render, pick other names and change them together: the two services' `name`, `APP_BASE_URL` and `CORS_ORIGINS` on the API, and `API_ORIGIN` on the web app. `API_ORIGIN` is baked into the web build (the web app proxies `/api/v1` to it), so changing it needs a rebuild.
+
+**What the demo mode does** (`DEMO_MODE=true`, refused when `NODE_ENV=production`)
+- Creates fictional doctors, a clinic organization, a patient with visits, an issued visit summary, notifications, ratings, a support request and a doctor waiting for verification.
+- Publishes five shared sample accounts (`GET /api/v1/meta`) and lets the sign-in page offer one-click sign-in. Sessions for these accounts skip two-step set-up; they cannot enrol or change two-step verification and cannot be suspended.
+- Shows a banner on every page.
+
+**Why `NODE_ENV=development`.** Production mode refuses the mock payment gateway, console SMS and email, mock storage and the demo accounts, on purpose. A demo therefore runs in development mode. Sign-in codes for *new* accounts are only written to the API log, so visitors use the sample accounts.
+
+**Free-plan behaviour.** Services sleep after 15 minutes without traffic and take about a minute to wake (the first page load may be slow, and the web app may show an error until the API is awake: reload). Background jobs do not run while the API sleeps. Render's free database is deleted after 30 days, and its free instance hours are shared across the workspace, so keeping both services awake all month would not fit. Free databases have no backups.
+
+**Keeping it tidy.** Visitors share the data: bookings made by one visitor take slots from the next. Nothing resets automatically. To reset, delete the database and apply the Blueprint again (the sample world is recreated), or add a scheduled reset job.
+
+**Not a launch path.** Moving to real patients needs the steps above this section, a paid database with backups, Redis, an India region, real providers and the legal review in `LAUNCH_READINESS.md`.

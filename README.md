@@ -29,6 +29,7 @@ Doctor discovery, appointment booking, online payments, video visits and the bac
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
 - [Getting started](#getting-started)
+- [Deploy a public demo (Render)](#deploy-a-public-demo-render)
 - [Configuration](#configuration)
 - [Testing and quality gates](#testing-and-quality-gates)
 - [API](#api)
@@ -138,6 +139,7 @@ apps/
   mobile/     Flutter patient app
 docs/         PRD, system design, schema, API, security, QA plan, deployment, launch readiness
 infra/        Dockerfiles and the local docker-compose stack
+render.yaml   Render Blueprint for a one-click public demo
 site/         The static project site published to GitHub Pages
 ```
 
@@ -194,6 +196,21 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:4000/api/v1   # Android e
 
 See [`apps/mobile/README.md`](apps/mobile/README.md). The mobile app has passed its analyzer, unit, widget and API contract tests but **has not yet been run on a physical phone**.
 
+## Deploy a public demo (Render)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Officialshivam136/Doctorconnect)
+
+The [`render.yaml`](render.yaml) Blueprint creates everything a demo needs and wires it together: **a PostgreSQL database, the API and the web app**. Click the button, sign in to Render, and press *Apply*. The first start applies all database migrations and fills the database with fictional sample data.
+
+A demo runs with `DEMO_MODE=true`, which means:
+
+- **Sample data only**: seven fictional doctors with schedules and ratings, a clinic, a patient with past and upcoming visits, an issued visit summary, a support request and a doctor waiting for verification.
+- **Five shared sample accounts** (patient, doctor, clinic administrator, support agent, platform admin) with **one-click sign-in** on the sign-in page. Their details are public by design; two-step verification is skipped for them, and they cannot be suspended or have two-step verification changed.
+- **Nothing real happens**: payments are simulated, no SMS or email is sent, uploads and video are mocks. A banner says so on every page.
+- **The API refuses `DEMO_MODE` in production**, so it can never be switched on by accident for real patients.
+
+Render's free plan sleeps services after 15 idle minutes (about a minute to wake), and deletes the free database after 30 days (a new one starts again from the sample data). Do not put real information in a demo. For real patients, follow [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): real providers, Redis, and an India region.
+
 ## Configuration
 
 All configuration is by environment variable, validated at start-up (a missing or weak secret stops the server with a clear message). [`.env.example`](.env.example) documents every variable. The ones you will touch first:
@@ -207,6 +224,7 @@ All configuration is by environment variable, validated at start-up (a missing o
 | `SMS_PROVIDER`, `EMAIL_PROVIDER` | `console` (development) or `msg91` / `ses` |
 | `PAYMENT_PROVIDER` | `mock` (development) or `razorpay` |
 | `STORAGE_PROVIDER`, `SCANNER_PROVIDER` | `mock` or `s3` / `clamav` |
+| `DEMO_MODE` | `true` creates sample data and shared sample accounts for a public demo. Refused in production |
 | `ONLINE_CONSULTS_ENABLED`, `VIDEO_PROVIDER` | Video visits stay off until a real two-device test call has been made |
 | `LATE_CANCEL_REFUND_PERCENT`, `NO_SHOW_REFUND_PERCENT`, `PLATFORM_COMMISSION_BPS` | Business rules. Defaults are placeholders awaiting a business decision |
 

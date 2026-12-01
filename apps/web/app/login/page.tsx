@@ -13,6 +13,7 @@ import { homeFor, safeNext } from "@/lib/session";
 import type { User } from "@/lib/types";
 import { Alert, Button, Card, Tabs, TextField } from "@/components/ui";
 import { ResendCode } from "@/components/resend-code";
+import { DemoSignIn } from "@/components/demo-signin";
 
 type SessionResult = { user: User; mfaEnrollmentRequired?: boolean } | { mfaRequired: true; mfaToken: string };
 
@@ -44,6 +45,7 @@ function LoginInner() {
         {error && <Alert tone="danger" className="mb-4">{error}</Alert>}
         {tab === "patient" ? <PatientLogin run={run} busy={busy} onDone={finish} /> : <StaffLogin run={run} busy={busy} onDone={finish} />}
       </Card>
+      <DemoSignIn run={run} busy={busy} onDone={finish} />
     </section>
   );
 }

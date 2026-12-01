@@ -236,12 +236,13 @@ describe("Daily adapter (against a fake HTTP layer; never run against a live acc
   it("creates a private, expiring, two-person room and a personal owner/participant token", async () => {
     const { v, seen } = make((url) => (url.endsWith("/v1/rooms") ? { status: 200, body: { name: "dc-abc", url: "https://example.daily.co/dc-abc" } } : { status: 200, body: { token: "tok" } }));
     const exp = new Date("2030-01-01T10:00:00Z");
-    const room = await v.createRoom({ appointmentId: "a1", expiresAt: exp });
+    const appointmentId = "appointment-id-that-must-not-leak"; // distinctive: a short id like "a1" can occur by chance inside the random hex name
+    const room = await v.createRoom({ appointmentId, expiresAt: exp });
     expect(room).toEqual({ roomId: "dc-abc", url: "https://example.daily.co/dc-abc" });
     expect(seen[0]!.headers.Authorization).toBe("Bearer daily-key");
     expect(seen[0]!.body).toMatchObject({ privacy: "private", properties: { exp: exp.getTime() / 1000, eject_at_room_exp: true, max_participants: 2, enable_screenshare: false } });
     expect(String((seen[0]!.body as { name: string }).name)).toMatch(/^dc-[0-9a-f]{32}$/); // unguessable; no appointment id in it
-    expect(JSON.stringify(seen[0]!.body)).not.toContain("a1");
+    expect(JSON.stringify(seen[0]!.body)).not.toContain(appointmentId);
 
     expect((await v.issueToken({ roomId: "dc-abc", userId: "u1", displayName: "Doctor", role: "DOCTOR", expiresAt: exp })).token).toBe("tok");
     expect(seen[1]!.body).toMatchObject({ properties: { room_name: "dc-abc", is_owner: true, exp: exp.getTime() / 1000, eject_at_token_exp: true } });

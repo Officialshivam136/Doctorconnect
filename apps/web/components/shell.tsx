@@ -5,6 +5,7 @@ import { patch } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useSession, useSignOut, ADMIN_ROLES, STAFF_ROLES } from "@/lib/session";
 import { NotificationBell } from "@/components/notification-bell";
+import { DemoBanner } from "@/components/demo-banner";
 import type { MessageKey } from "@/messages/en";
 import type { Role } from "@/lib/types";
 
@@ -35,6 +36,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">{t("nav.skip")}</a>
+      <DemoBanner />
       <header className="border-b border-line bg-surface">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" aria-label={t("nav.main")}>
           <Link href="/" className="mr-2 text-lg font-semibold text-secondary">Doctor<span className="text-primary">Connect</span></Link>

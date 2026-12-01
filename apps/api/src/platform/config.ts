@@ -60,6 +60,8 @@ const schema = z.object({
   MAX_PENDING_PAYMENT_HOLDS: z.coerce.number().int().min(1).max(20).default(3), // anti slot-hoarding
   // Online (video) consultations can be booked only when this is on. Off until the video session exists (Phase 8), so nobody pays for a service that cannot be delivered.
   ONLINE_CONSULTS_ENABLED: bool.default(false),
+  // Public demo: sample data and shared sample accounts (see src/demo). Never allowed in production.
+  DEMO_MODE: bool.default(false),
   MAX_PENDING_APPROVALS: z.coerce.number().int().min(1).max(50).default(5),
   // Video consultations (Phase 8). The room opens shortly before the visit and closes a grace period after it ends.
   VIDEO_PROVIDER: z.enum(["mock", "daily"]).default("mock"),
@@ -101,6 +103,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (cfg.SCANNER_PROVIDER === "mock") problems.push("The mock malware scanner is not allowed in production (set SCANNER_PROVIDER=clamav)");
     if (cfg.STORAGE_PROVIDER === "mock") problems.push("The mock storage provider is not allowed in production (set STORAGE_PROVIDER=s3)");
     if (cfg.RATE_LIMIT_ENABLED && !cfg.REDIS_URL) problems.push("REDIS_URL is required in production so rate limits are shared across instances");
+    if (cfg.DEMO_MODE) problems.push("DEMO_MODE publishes shared sample accounts and is not allowed in production");
     if (!cfg.APP_BASE_URL.startsWith("https://")) problems.push("APP_BASE_URL must be https in production");
     if (cfg.CORS_ORIGINS.split(",").some((o) => !o.trim().startsWith("https://"))) problems.push("CORS_ORIGINS must be https origins in production");
   }

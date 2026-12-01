@@ -29,6 +29,7 @@ import { SupportService } from "./modules/support/support.service.js";
 import { supportRoutes, supportStaffRoutes } from "./modules/support/support.routes.js";
 import { AdminUsersService } from "./modules/users/admin-users.service.js";
 import { adminUsersRoutes } from "./modules/users/admin-users.routes.js";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "./demo/accounts.js";
 import { buildJobs } from "./jobs.js";
 import { OpsService } from "./modules/ops/ops.service.js";
 import { opsRoutes } from "./modules/ops/ops.routes.js";
@@ -180,9 +181,11 @@ export function createApp({ prisma, cfg, logger, otpSender, inviteSender, storag
   v1.use("/admin", opsRoutes(new OpsService(prisma, clock), authn));
   v1.use("/admin", auditRoutes(audit, authn));
   v1.use("/admin", verificationRoutes(verification, authn));
-  v1.use("/admin", adminUsersRoutes(new AdminUsersService(prisma, audit, clock), authn));
+  v1.use("/admin", adminUsersRoutes(new AdminUsersService(prisma, audit, clock, cfg.DEMO_MODE), authn));
   v1.use("/admin", adminReviewRoutes(reviews, authn));
   v1.use("/admin", supportStaffRoutes(support, authn));
+  // What a client needs to know about this deployment. The demo accounts are listed only in a public demo.
+  v1.get("/meta", (_req, res) => res.json({ data: cfg.DEMO_MODE ? { demo: true, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS.map(({ role, email, label }) => ({ role, email, label })) } : { demo: false }, meta: {} }));
   let openApiDoc: ReturnType<typeof buildOpenApiDocument> | undefined;
   v1.get("/openapi.json", (_req, res) => res.json((openApiDoc ??= buildOpenApiDocument())));
   app.use("/api/v1", v1);

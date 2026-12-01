@@ -8,6 +8,7 @@ import { buildAdapters } from "./adapters/factory.js";
 import { loadConfig } from "./platform/config.js";
 import { createLogger } from "./platform/logger.js";
 import { checkDatabase } from "./platform/db-check.js";
+import { ensureDemoData } from "./demo/seed-demo.js";
 import { BullScheduler, IntervalScheduler, type Job, type JobScheduler } from "./platform/jobs.js";
 
 const cfg = loadConfig();
@@ -52,6 +53,12 @@ if (dbCheck.problems.length) {
   for (const p of dbCheck.problems) logger.fatal(p);
   await prisma.$disconnect();
   process.exit(1);
+}
+
+// A public demo gets its sample world on first start (once; never in production, which loadConfig refuses).
+if (cfg.DEMO_MODE) {
+  logger.warn("DEMO_MODE is on: sample data and shared sample accounts. Do not put real information in this deployment.");
+  await ensureDemoData(prisma, cfg, logger);
 }
 
 // Background work: outbox relay, hold expiry, refunds, payment reconciliation, reminders, notification delivery.

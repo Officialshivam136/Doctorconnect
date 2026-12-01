@@ -1,0 +1,94 @@
+# Render Blueprint: a public DEMO of DoctorConnect (sample data, shared sample accounts, simulated payments, no real messages).
+#
+#   One click:  https://render.com/deploy?repo=https://github.com/Officialshivam136/Doctorconnect
+#
+# Creates three things and wires them together: a PostgreSQL database, the API, and the web app. The first start of the
+# API applies every database migration and fills the database with fictional sample data (see apps/api/src/demo).
+#
+# THIS IS NOT A PRODUCTION SETUP. DEMO_MODE publishes shared sample accounts and the API refuses it in production. For real
+# patients, follow docs/DEPLOYMENT.md (real payment, SMS, email, storage and video providers, Redis, an India region).
+#
+# Free-plan behaviour to expect: services go to sleep after 15 minutes without traffic and take about a minute to wake;
+# the free database is deleted after 30 days (Render's rule), after which a new database starts again from the sample data.
+#
+# If the service names below are already taken on Render, change the names AND the two URLs that contain them
+# (APP_BASE_URL and CORS_ORIGINS on the API, API_ORIGIN on the web app), then deploy again.
+
+databases:
+  - name: doctorconnect-demo-db
+    databaseName: doctorconnect
+    user: doctorconnect
+    plan: free
+    region: singapore
+
+services:
+  # ── API
+  - type: web
+    name: doctorconnect-demo-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/api.Dockerfile
+    dockerContext: .
+    # The free plan has no pre-deploy step, so migrations run when the container starts (they are safe to repeat).
+    dockerCommand: sh -c "pnpm exec prisma migrate deploy && node dist/server.js"
+    healthCheckPath: /readyz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: development # not "production": production refuses mock payments, console SMS and the demo accounts
+      - key: DEMO_MODE
+        value: "true"
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: doctorconnect-demo-db
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: OTP_HMAC_SECRET
+        generateValue: true
+      - key: MFA_ENC_KEY
+        generateValue: true
+      - key: APP_BASE_URL
+        value: https://doctorconnect-demo.onrender.com
+      - key: CORS_ORIGINS
+        value: https://doctorconnect-demo.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
+      - key: SMS_PROVIDER
+        value: console
+      - key: EMAIL_PROVIDER
+        value: console
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: STORAGE_PROVIDER
+        value: mock
+      - key: SCANNER_PROVIDER
+        value: mock
+      - key: VIDEO_PROVIDER
+        value: mock
+      - key: ONLINE_CONSULTS_ENABLED
+        value: "false"
+      - key: JOBS_DRIVER
+        value: interval
+
+  # ── Web app
+  - type: web
+    name: doctorconnect-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./infra/web.Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "3000"
+      # Baked into the build: the web app proxies /api/v1 to this address (so sign-in cookies stay first-party).
+      - key: API_ORIGIN
+        value: https://doctorconnect-demo-api.onrender.com

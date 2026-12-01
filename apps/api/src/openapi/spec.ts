@@ -191,6 +191,7 @@ export const ENDPOINTS: Endpoint[] = [
   e("post", "/admin/users/{id}/reinstate", "Admin", "Reinstate a suspended account", "user:manage:any"),
 
   // Meta
+  e("get", "/meta", "Meta", "Deployment info: whether this is a public demo, and if so its shared sample accounts", "public"),
   e("get", "/openapi.json", "Meta", "This document", "public"),
 ];
 

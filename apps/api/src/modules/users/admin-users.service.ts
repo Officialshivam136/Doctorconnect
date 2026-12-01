@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient, Role, UserStatus } from "@prisma/client";
 import { z } from "zod";
 import { AppError, notFound } from "../../platform/errors.js";
 import type { AuditService } from "../audit/audit.service.js";
+import { isDemoAccount } from "../../demo/accounts.js";
 
 const ROLES = ["PATIENT", "DOCTOR", "CLINIC_ADMIN", "HOSPITAL_ADMIN", "RECEPTIONIST", "SUPPORT_AGENT", "PLATFORM_ADMIN"] as const;
 export const adminUsersQuerySchema = z.object({
@@ -20,7 +21,7 @@ const LIVE: Prisma.AppointmentWhereInput["status"] = { in: ["PENDING_PAYMENT", "
  * It shows who someone is and what state their account is in, never health information (no visit reasons, notes or records).
  */
 export class AdminUsersService {
-  constructor(private prisma: PrismaClient, private audit: AuditService, private clock: () => Date = () => new Date()) {}
+  constructor(private prisma: PrismaClient, private audit: AuditService, private clock: () => Date = () => new Date(), private demoMode = false) {}
 
   async list(q: { q?: string; role?: Role; status?: UserStatus; skip: number; take: number }) {
     const where: Prisma.UserWhereInput = {
@@ -86,6 +87,7 @@ export class AdminUsersService {
     if (id === adminId) throw new AppError("CANNOT_SUSPEND_SELF", 409, "You cannot suspend your own account.");
     const u = await this.prisma.user.findFirst({ where: { id, deletedAt: null }, select: { id: true, role: true, status: true } });
     if (!u) throw notFound("User not found");
+    if (this.demoMode && isDemoAccount((await this.prisma.user.findUnique({ where: { id }, select: { email: true } }))?.email)) throw new AppError("DEMO_READ_ONLY", 403, "The shared demo accounts cannot be suspended.");
     if (u.role === "PLATFORM_ADMIN") throw new AppError("CANNOT_SUSPEND_ADMIN", 409, "Platform admin accounts cannot be suspended here.");
     if (u.status === "SUSPENDED") throw new AppError("ALREADY_SUSPENDED", 409, "This account is already suspended.");
     await this.prisma.$transaction(async (tx) => {

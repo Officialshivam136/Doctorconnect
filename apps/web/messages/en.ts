@@ -436,6 +436,12 @@ export const en = {
   "register.differentEmail": "Use a different email",
   "err.otpInvalid": "That code is wrong or has expired. Codes last 5 minutes. Check the newest one, or send a new code.",
   "err.otpAttempts": "Too many wrong codes, so this code no longer works. Tap \"Send a new code\" to get a fresh one.",
+  "demo.badge": "Demo.",
+  "demo.banner": "Sample data only. Nothing here is real, no messages are sent, and payments are simulated. Please do not enter real information.",
+  "demo.tryAccounts": "Try the sample accounts",
+  "demo.title": "Try the demo",
+  "demo.hint": "Sign in with one click as any of the sample accounts. They are shared, so other visitors may be using them too.",
+  "demo.signInAs": "Sign in as {role}",
 } satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

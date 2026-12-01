@@ -4,6 +4,7 @@ import { generateSecret, generateSync, generateURI } from "otplib";
 import type { Config } from "../../platform/config.js";
 import { AppError, badRequest, forbidden, tooMany, unauthorized } from "../../platform/errors.js";
 import { MFA_REQUIRED_ROLES } from "../../platform/rbac.js";
+import { isDemoAccount } from "../../demo/accounts.js";
 import type { OtpSender } from "../../adapters/notify.js";
 import type { AuditService } from "../audit/audit.service.js";
 import {
@@ -167,9 +168,11 @@ export class AuthService {
       const mfaToken = jwt.sign({ sub: user.id, purpose: "mfa" }, this.cfg.JWT_ACCESS_SECRET, { expiresIn: 300, issuer: ISSUER });
       return { kind: "mfa_required", mfaToken };
     }
-    const tokens = await this.issueSession(user, ctx, { mfaVerified: false });
+    // A public demo's shared sample accounts skip two-step set-up (nobody could share a phone's authenticator). Only in DEMO_MODE, which production refuses.
+    const demo = this.cfg.DEMO_MODE && isDemoAccount(user.email);
+    const tokens = await this.issueSession(user, ctx, { mfaVerified: demo });
     await this.audit.record({ actorId: user.id, action: "auth.login", entity: "User", entityId: user.id, metadata: { via } });
-    return { kind: "session", user: toPublicUser(user), tokens, mfaEnrollmentRequired: MFA_REQUIRED_ROLES.has(user.role) };
+    return { kind: "session", user: toPublicUser(user), tokens, mfaEnrollmentRequired: !demo && MFA_REQUIRED_ROLES.has(user.role) };
   }
 
   private async issueSession(user: User, ctx: ClientCtx, opts: { mfaVerified: boolean; familyId?: string }): Promise<SessionTokens> {
@@ -235,6 +238,7 @@ export class AuthService {
   // ───────────── MFA (TOTP) ─────────────
   async mfaEnroll(userId: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (this.cfg.DEMO_MODE && isDemoAccount(user.email)) throw forbidden("Two-step verification cannot be changed on the shared demo accounts", "DEMO_READ_ONLY");
     if (user.mfaEnabled) throw badRequest("MFA is already enabled");
     const secret = generateSecret();
     const secretEnc = encrypt(secret, this.cfg.MFA_ENC_KEY);
