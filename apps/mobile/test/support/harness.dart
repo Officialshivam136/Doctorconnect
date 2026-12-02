@@ -143,11 +143,18 @@ Future<bool> loadTestFonts() async {
   ]);
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root == null) return false;
-  final dir = '$root/bin/cache/artifacts/material_fonts';
-  final files = ['roboto-regular.ttf', 'roboto-medium.ttf', 'roboto-bold.ttf']
-      .map((f) => File('$dir/$f'))
-      .toList();
-  if (!files.every((f) => f.existsSync())) return false;
+  final dir = Directory('$root/bin/cache/artifacts/material_fonts');
+  if (!dir.existsSync()) return false;
+  // The SDK may spell these Roboto-Regular.ttf or roboto-regular.ttf, and Linux file names are case sensitive.
+  final byName = {
+    for (final f in dir.listSync().whereType<File>())
+      f.uri.pathSegments.last.toLowerCase(): f
+  };
+  final files = [
+    for (final n in ['regular', 'medium', 'bold'])
+      if (byName['roboto-$n.ttf'] case final File f) f
+  ];
+  if (files.length != 3) return false;
   await add('Roboto', files);
   return true;
 }
