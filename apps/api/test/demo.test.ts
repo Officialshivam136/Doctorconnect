@@ -38,6 +38,7 @@ describe("/meta", () => {
     const demo = (await get("/meta")).body.data;
     expect(demo.demo).toBe(true);
     expect(demo.password).toBe(DEMO_PASSWORD);
+    expect("forwardedFor" in demo).toBe(true); // the raw proxy chain, to choose TRUST_PROXY_HOPS from
     expect(typeof demo.yourIp).toBe("string"); // lets whoever deploys check that the proxy setting identifies visitors correctly
     expect(demo.accounts.map((a: { role: string }) => a.role).sort()).toEqual(["CLINIC_ADMIN", "DOCTOR", "PATIENT", "PLATFORM_ADMIN", "SUPPORT_AGENT"]);
 

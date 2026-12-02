@@ -197,7 +197,7 @@ export function createApp({ prisma, cfg, logger, otpSender, inviteSender, storag
   v1.use("/admin", adminReviewRoutes(reviews, authn));
   v1.use("/admin", supportStaffRoutes(support, authn));
   // What a client needs to know about this deployment. The demo accounts are listed only in a public demo.
-  v1.get("/meta", (req, res) => res.json({ data: cfg.DEMO_MODE ? { demo: true, yourIp: req.ip, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS.map(({ role, email, label }) => ({ role, email, label })) } : { demo: false }, meta: {} }));
+  v1.get("/meta", (req, res) => res.json({ data: cfg.DEMO_MODE ? { demo: true, yourIp: req.ip, forwardedFor: req.header("x-forwarded-for") ?? null, password: DEMO_PASSWORD, accounts: DEMO_ACCOUNTS.map(({ role, email, label }) => ({ role, email, label })) } : { demo: false }, meta: {} }));
   let openApiDoc: ReturnType<typeof buildOpenApiDocument> | undefined;
   v1.get("/openapi.json", (_req, res) => res.json((openApiDoc ??= buildOpenApiDocument())));
   app.use("/api/v1", v1);
