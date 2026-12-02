@@ -61,3 +61,12 @@ describe("demo privileges", () => {
     for (const e of ["attacker@demo.doctorconnect.test", "admin2@demo.doctorconnect.test", "admin@demo.doctorconnect.test.evil.example", "", null, undefined]) expect(isDemoAccount(e as string)).toBe(false);
   });
 });
+
+describe("the proxy setting", () => {
+  it("accepts the hop counts real hosting needs (Render's chain to the API is six hops) and refuses nonsense", async () => {
+    const { loadConfig } = await import("../src/platform/config.js");
+    const { testEnv } = await import("./helpers.js");
+    for (const n of ["0", "1", "6", "10"]) expect(() => loadConfig(testEnv({ TRUST_PROXY_HOPS: n }) as NodeJS.ProcessEnv), n).not.toThrow();
+    for (const n of ["-1", "11", "abc", "1.5"]) expect(() => loadConfig(testEnv({ TRUST_PROXY_HOPS: n }) as NodeJS.ProcessEnv), n).toThrow(/TRUST_PROXY_HOPS/);
+  });
+});
