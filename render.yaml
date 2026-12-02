@@ -76,10 +76,12 @@ services:
       - key: JOBS_DRIVER
         value: interval
       # How many reverse proxies sit in front of the API. Rate limits tell visitors apart by the address behind them, so this must be right.
-      # After deploying, open https://doctorconnect-demo.onrender.com/api/v1/meta and compare `yourIp` with your real public address
-      # (search "what is my ip"). If they differ, change this number and redeploy. See docs/RENDER_SETUP.md.
+      # MEASURED on Render (December 2026): a visitor's request crosses six hops before it reaches the API (Cloudflare and Render's router in
+      # front of the website, then the website's own call back through Cloudflare and Render's router to the API), so the real client address
+      # is the sixth from the right. After any change to this layout, open https://doctorconnect-demo.onrender.com/api/v1/meta and check that
+      # `yourIp` is your real public address (`forwardedFor` shows the whole chain). See docs/RENDER_SETUP.md.
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "6"
       # A demo sends no real messages, so the limit on message-sending routes can be generous (production default is 10 per 10 minutes).
       - key: SEND_LIMIT_PER_10_MIN
         value: "200"

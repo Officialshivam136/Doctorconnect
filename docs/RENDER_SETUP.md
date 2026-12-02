@@ -65,8 +65,9 @@ The API protects itself by limiting how fast each visitor can try things. For th
 2. Find the value of **`yourIp`**.
 3. In another tab, search the web for **"what is my ip"**.
 4. **They should match.**
-   - **If they match:** done.
-   - **If `yourIp` shows a different address (and it would be the same for everyone):** all visitors are being treated as one person, so after a handful of attempts everyone is told "too many attempts". Fix: on the `doctorconnect-demo-api` service, open **Environment**, change `TRUST_PROXY_HOPS` (try `2`, then `3`) and save. Render redeploys; check `yourIp` again after each change. Tell me what you see and I will pick the number.
+   - **If they match:** done. (The Blueprint already sets `TRUST_PROXY_HOPS` to `6`, which was measured on Render: a visitor's request crosses six hops to reach the API.)
+   - **If `yourIp` shows a different address (and it would be the same for everyone):** all visitors are being treated as one person, so after a handful of attempts everyone is told "too many attempts". Look at `forwardedFor`: it lists every address the request passed through, with the visitor's own address first. Count from the right to find your address; that count is the number to use. On the `doctorconnect-demo-api` service open **Environment**, change `TRUST_PROXY_HOPS`, save, and run **Manual Deploy**. Check `yourIp` again.
+   - **Trade-off to know about:** with a large number, someone who calls the API address *directly* (not through the website) can put a made-up address first in `X-Forwarded-For` and be counted as that address. Per-account lockouts and one-time-code attempt limits still apply, and a demo sends no real messages, so this is acceptable here. A production setup should serve the website and API under one domain behind one ingress, and not leave the API reachable on its own.
 
 ## If something goes wrong
 
