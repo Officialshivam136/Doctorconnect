@@ -80,6 +80,12 @@ The API protects itself by limiting how fast each visitor can try things. For th
 | The sample doctors are missing | The sample data is created only when the database is empty. Check the API logs for `demo data created`; if there is an error instead, send it to me |
 | Everything stopped working after about a month | Render deletes **free databases after 30 days**. Create a new free database (apply the Blueprint again); the sample data is recreated automatically |
 
+## Putting out a new version
+
+The repository is connected to Render by its public address only (no GitHub app), so **Render is not told when the code changes** and does not redeploy by itself. To deploy the latest code: open the `doctorconnect-demo-api` service (and `doctorconnect-demo` if the website changed), press **Manual Deploy**, then **Deploy latest commit**. To make it automatic, connect your GitHub account to Render (Account settings, GitHub) and re-link the services to the repository.
+
+Changing a service's **environment variables** also needs a Manual Deploy before it takes effect.
+
 ## Running costs and housekeeping
 
 - The free plan costs nothing. Free services sleep when idle, the free database has **no backups** and expires after 30 days, and free services share a monthly allowance of running hours.

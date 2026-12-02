@@ -47,6 +47,8 @@ Infrastructure as code, a staging environment, TLS and DNS, WAF, log shipping, b
 
 
 ## Public demo on Render (not production)
+**Status: deployed and verified** at https://doctorconnect-demo.onrender.com on 2026-12-02: all five sample roles sign in, a real booking is confirmed and its notification arrives, the admin and support screens work, and the proxy setting was measured from the real request chain (`TRUST_PROXY_HOPS=6`). The first deploy also found and fixed two problems that no local test could: the start command was passed through without its quoting, and the proxy-hop bound in the configuration was too low for Render's six-hop chain.
+
 Step-by-step instructions for someone setting this up for the first time: [`RENDER_SETUP.md`](RENDER_SETUP.md).
 
 `render.yaml` in the repository root is a Render Blueprint for a **demo**: sample data, shared sample accounts, simulated payments, no real messages. It is validated against Render's published Blueprint schema, and its start-up path (apply migrations to an empty database, create the sample data, start the API, start the web app against it) was rehearsed locally and driven with a real browser. **It has not been run on Render itself, and the Docker images have never been built** (Docker was not available), so expect to fix small things on the first deploy.

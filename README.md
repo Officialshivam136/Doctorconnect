@@ -14,7 +14,7 @@ Doctor discovery, appointment booking, online payments, video visits and the bac
 
 </div>
 
-**Try it now: <https://doctorconnect-demo.vercel.app>** (sample data; sign in with one click as a patient, doctor, clinic administrator, support agent or platform admin).
+**Try it now: <https://doctorconnect-demo.onrender.com>** (Render) or **<https://doctorconnect-demo.vercel.app>** (Vercel). Same sample data; sign in with one click as a patient, doctor, clinic administrator, support agent or platform admin. On Render's free plan the first page can take about a minute to wake.
 
 ![DoctorConnect: searching for a doctor](site/assets/doctor-search.png)
 
