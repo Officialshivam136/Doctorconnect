@@ -6,7 +6,7 @@
 Doctor discovery, appointment booking, online payments, video visits and the back-office to run it, as a web app, an API and a patient mobile app.
 
 [![CI](https://github.com/Officialshivam136/Doctorconnect/actions/workflows/ci.yml/badge.svg)](https://github.com/Officialshivam136/Doctorconnect/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live%20demo-Vercel-000000)](https://doctorconnect-demo.vercel.app)
+[![Live demo](https://img.shields.io/badge/live%20demo-Render-46e3b7)](https://doctorconnect-demo.onrender.com)
 [![Project site](https://img.shields.io/badge/project%20site-GitHub%20Pages-087e83)](https://officialshivam136.github.io/Doctorconnect/)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6)
 ![Node](https://img.shields.io/badge/Node-%E2%89%A5%2020-5fa04e)
@@ -206,7 +206,7 @@ See [`apps/mobile/README.md`](apps/mobile/README.md). The mobile app has passed 
 
 ## Deploy a public demo
 
-A live demo runs at **<https://doctorconnect-demo.vercel.app>**, hosted on Vercel (web app and API) with a Prisma Postgres database; see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#public-demo-on-vercel-live). The repository also contains a one-click Render Blueprint for deploying your own copy:
+Live demos run at **<https://doctorconnect-demo.onrender.com>** (Render: web app, API and PostgreSQL) and **<https://doctorconnect-demo.vercel.app>** (Vercel with a Prisma Postgres database); see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#public-demo-on-vercel-live). The repository also contains a one-click Render Blueprint for deploying your own copy:
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Officialshivam136/Doctorconnect)
 

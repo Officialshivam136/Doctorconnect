@@ -4,8 +4,7 @@ import type { Logger } from "../../platform/logger.js";
 import { minutes } from "../../platform/time.js";
 import { VideoError, type VideoProvider } from "../../adapters/video.js";
 import type { AuditService } from "../audit/audit.service.js";
-import type { AppointmentsService } from "../appointments/appointments.service.js";
-import type { Appt } from "../appointments/appointments.repository.js";
+import type { AppointmentsService, Appt } from "../appointments/appointments.service.js";
 
 export type VideoConfig = { ONLINE_CONSULTS_ENABLED: boolean; VIDEO_JOIN_EARLY_MINUTES: number; VIDEO_JOIN_GRACE_MINUTES: number };
 

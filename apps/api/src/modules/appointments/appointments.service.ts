@@ -12,6 +12,9 @@ import type { OrganizationsService } from "../organizations/organizations.servic
 import type { OutboxService } from "../outbox/outbox.service.js";
 import { toDto, type Viewer } from "./appointments.dto.js";
 import type { Appt, AppointmentsRepository } from "./appointments.repository.js";
+
+/** The shape of an appointment as other modules receive it from this service (they may not import the repository). */
+export type { Appt };
 import type { BookInput, ListQuery } from "./appointments.validators.js";
 import { ACTIVE_STATUSES, CANCELLABLE, RESCHEDULABLE, assertTransition } from "./state-machine.js";
 
