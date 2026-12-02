@@ -44,6 +44,10 @@ Doctor discovery, appointment booking, online payments, video visits and the bac
 
 ## What it does
 
+### Finding your way around
+- **How it works** (`/tour`): a step-by-step guide for each role (patient, doctor, clinic, support, admin), showing the problem each screen solves, with a button that opens the real screen (one click in the demo).
+- **Speciality** (`/specializations`) and **clinic** pages, area shortcuts on the home page, and breadcrumbs that show where you are.
+
 ### For patients
 - **Search** doctors by name, specialization, area, fee, visit type (in person or online) and the day they have an open slot. Results show only doctors our team has verified, and only real, unreserved times.
 - **Book** in a minute: instant confirmation, or a request the doctor approves. Book for yourself or for a family member (up to ten).

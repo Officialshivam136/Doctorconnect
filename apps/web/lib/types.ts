@@ -113,3 +113,8 @@ export type AdminUserDetail = AdminUserRow & {
   counts: { appointments: number; upcomingAsPatient: number; upcomingAsDoctor: number; supportRequests: number };
   suspension: { reason: string | null; at: string; by: string | null } | null;
 };
+
+export type ClinicPublic = ClinicLite & {
+  state: string; pincode: string; organization: { name: string; type: string } | null;
+  doctors: { id: string; name: string; yearsExperience: number; consultationFeePaise: number; offersOnline: boolean; specializations: { slug: string; name: string }[] }[];
+};

@@ -10,6 +10,8 @@ import { useSession } from "@/lib/session";
 import type { Appointment, Dependent, DoctorPublic, Slot } from "@/lib/types";
 import { Alert, Badge, Button, Card, CheckField, EmptyState, PageTitle, SelectField, Skeleton, TextAreaField } from "@/components/ui";
 import { SlotPicker } from "@/components/slot-picker";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import Link from "next/link";
 import { fmtDateTime } from "@/lib/format";
 
 function BookingForm({ doctor, slot }: { doctor: DoctorPublic; slot: Slot }) {
@@ -80,11 +82,11 @@ export default function DoctorPage({ params }: { params: Promise<{ id: string }>
   if (q.isPending) return <div aria-busy="true" className="space-y-3"><Skeleton className="h-10 w-72" /><Skeleton className="h-40" /></div>;
   if (q.error) return isNotFound(q.error) ? <EmptyState title={t("doctor.notFound")}>{t("doctor.notFoundHint")}</EmptyState> : <Alert tone="danger">{friendlyError(q.error, t)}</Alert>;
   const d = q.data;
-  const specs = d.specializations.map((s) => (locale === "hi" && s.nameHi ? s.nameHi : s.name)).join(", ");
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_26rem]">
       <div className="min-w-0">
-        <PageTitle sub={specs}>{d.name}</PageTitle>
+        <Breadcrumbs items={[{ label: t("nav.findDoctors"), href: "/doctors" }, { label: d.name }]} />
+        <PageTitle sub={<span className="flex flex-wrap gap-x-2">{d.specializations.map((s) => <Link key={s.slug} href={`/specializations/${s.slug}`} className="text-primary underline">{locale === "hi" && s.nameHi ? s.nameHi : s.name}</Link>)}</span>}>{d.name}</PageTitle>
         <div className="flex flex-wrap gap-2"><Badge tone="success">{t("doctor.reviewed")}</Badge>{d.offersOnline && <Badge tone="info">{t("mode.online")}</Badge>}<Badge>{d.bookingMode === "INSTANT" ? t("doctor.instant") : t("doctor.request")}</Badge></div>
         {d.bio && <p className="mt-4 whitespace-pre-line text-ink">{d.bio}</p>}
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
@@ -93,7 +95,7 @@ export default function DoctorPage({ params }: { params: Promise<{ id: string }>
           <div><dt className="text-muted">{t("doctor.fee")}</dt><dd className="font-medium">{d.consultationFeePaise === 0 ? t("common.free") : rupees(d.consultationFeePaise)}{d.offersOnline && d.onlineFeePaise !== null && ` · ${t("doctor.onlineFee", { fee: d.onlineFeePaise === 0 ? t("common.free") : rupees(d.onlineFeePaise) })}`}</dd></div>
         </dl>
         <h2 className="mt-8 text-lg font-semibold text-secondary">{t("doctor.where")}</h2>
-        <ul className="mt-2 space-y-2">{d.clinics.map((c) => <li key={c.id} className="rounded-md border border-line bg-surface p-3 text-sm"><p className="font-medium">{c.name}{c.organization ? ` · ${c.organization.name}` : ""}</p><p className="text-muted">{c.addressLine}, {c.locality}, {c.city} {c.pincode}</p></li>)}</ul>
+        <ul className="mt-2 space-y-2">{d.clinics.map((c) => <li key={c.id} className="rounded-md border border-line bg-surface p-3 text-sm"><p className="font-medium"><Link href={`/clinics/${c.id}`} className="text-primary hover:underline">{c.name}</Link>{c.organization ? ` · ${c.organization.name}` : ""}</p><p className="text-muted">{c.addressLine}, {c.locality}, {c.city} {c.pincode}</p></li>)}</ul>
         {d.rating && <p className="mt-6 text-sm">{t("doctor.rating", { avg: d.rating.average, n: d.rating.count })}</p>}
         <p className="mt-8 text-xs text-muted">{t("doctor.disclaimer")}</p>
       </div>

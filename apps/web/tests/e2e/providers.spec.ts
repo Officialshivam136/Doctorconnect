@@ -84,7 +84,7 @@ test.describe("doctor onboarding and admin approval", () => {
 
     // ── Now patients find them.
     await ppage.reload();
-    await expect(ppage.getByRole("link", { name })).toBeVisible();
+    await expect(ppage.getByRole("link", { name, exact: true })).toBeVisible(); // the card also links to the clinic, whose name contains the doctor's
     await expect(ppage.getByText("Reviewed by DoctorConnect")).toBeVisible();
     await pub.close(); await actx.close();
   });

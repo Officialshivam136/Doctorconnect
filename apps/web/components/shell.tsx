@@ -12,8 +12,10 @@ import type { Role } from "@/lib/types";
 type Item = { href: string; label: MessageKey };
 function navFor(role: Role | undefined): Item[] {
   const find: Item = { href: "/doctors", label: "nav.findDoctors" };
-  if (!role) return [find];
-  if (role === "PATIENT") return [find, { href: "/appointments", label: "nav.myAppointments" }, { href: "/prescriptions", label: "nav.prescriptions" }, { href: "/family", label: "nav.family" }, { href: "/support", label: "nav.help" }];
+  const specs: Item = { href: "/specializations", label: "nav.specialities" };
+  const tour: Item = { href: "/tour", label: "nav.tour" };
+  if (!role) return [find, specs, tour];
+  if (role === "PATIENT") return [find, specs, { href: "/appointments", label: "nav.myAppointments" }, { href: "/prescriptions", label: "nav.prescriptions" }, { href: "/family", label: "nav.family" }, { href: "/support", label: "nav.help" }, tour];
   if (role === "DOCTOR") return [{ href: "/doctor", label: "nav.dashboard" }, { href: "/doctor/schedule", label: "nav.schedule" }, { href: "/doctor/profile", label: "nav.profile" }, { href: "/doctor/reviews", label: "nav.reviews" }, { href: "/doctor/earnings", label: "nav.earnings" }, { href: "/support", label: "nav.help" }];
   if (STAFF_ROLES.includes(role)) return [{ href: "/org", label: "nav.organizations" }, { href: "/support", label: "nav.help" }];
   if (role === "SUPPORT_AGENT") return [{ href: "/admin/support", label: "nav.support" }, { href: "/admin/users", label: "nav.users" }];
